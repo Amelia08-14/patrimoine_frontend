@@ -4567,7 +4567,7 @@ function DepositPageComponent() {
                                                                             {active && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
                                                                         </button>
                                                                         <div className="flex-1 min-w-0">
-                                                                            <div className="text-sm font-bold text-gray-800 truncate">{bed.label}</div>
+                                                                            <div className="text-sm font-bold text-gray-800 min-w-0 overflow-hidden"><FitText>{bed.label}</FitText></div>
                                                                             <div className="text-[11px] text-gray-400 font-medium">{(bed as any).dimensions}</div>
                                                                         </div>
                                                                         {active && (
@@ -4713,7 +4713,7 @@ function DepositPageComponent() {
                                                         onChange={() => handleIndustrialSectorChange(s.id)}
                                                     />
                                                     <div className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white shadow-sm min-w-0">
-                                                        <span className="text-sm leading-snug truncate min-w-0" title={s.label}>{s.label}</span>
+                                                        <span className="text-sm leading-snug min-w-0 overflow-hidden" title={s.label}><FitText>{s.label}</FitText></span>
                                                         {s.info ? (
                                                             <span title={s.info} className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-300 text-gray-600 text-xs font-bold">i</span>
                                                         ) : null}
@@ -5441,7 +5441,7 @@ function DepositPageComponent() {
                                                         onChange={() => setValue("cfSector", [s.id], { shouldValidate: true })}
                                                     />
                                                     <div className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white shadow-sm">
-                                                        <span className="text-sm leading-snug truncate" title={s.label}>{s.label}</span>
+                                                        <span className="text-sm leading-snug min-w-0 overflow-hidden" title={s.label}><FitText>{s.label}</FitText></span>
                                                         {s.info ? <span title={s.info} className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-300 text-gray-600 text-xs font-bold">i</span> : null}
                                                     </div>
                                                 </label>

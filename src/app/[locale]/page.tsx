@@ -1,5 +1,6 @@
 "use client"
 
+import { FitText } from "@/components/FitText"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, MapPin, ChevronLeft, ChevronRight, Search, Building2, Home as HomeIcon, Hotel, Tent, Factory, ConciergeBell, Briefcase, BedDouble as BedDoubleIcon, PartyPopper, Warehouse, Star, Building, Store, Trees, CalendarDays, Users, Mountain, Sparkles, ShieldCheck, Globe2, Headset, Coins, ClipboardList, HandHeart, Apple, PlayCircle, LayoutGrid, ChevronDown, Check, TrendingUp, ShoppingBag } from "lucide-react"
 import { useState, useRef, useEffect, Fragment } from "react"
@@ -321,7 +322,7 @@ function CategorySelect({ value, onChange, placeholder }: { value: string; onCha
         className="w-full flex items-center gap-[8px] py-[6px] text-sm font-semibold text-gray-800 dark:text-white text-start"
       >
         {selected ? chip(getCategoryColor(selected.id).hex, getIcon(selected.iconName), "h-[26px] w-[26px]") : <Building2 className="h-4 w-4 text-gray-400 shrink-0" />}
-        <span className={cn("flex-1 truncate", !selected && "text-gray-800 dark:text-white")}>{selected ? tc(selected.id) : placeholder}</span>
+        <span className={cn("flex-1 min-w-0 overflow-hidden", !selected && "text-gray-800 dark:text-white")}><FitText>{selected ? tc(selected.id) : placeholder}</FitText></span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} />
       </button>
 
@@ -335,7 +336,7 @@ function CategorySelect({ value, onChange, placeholder }: { value: string; onCha
             className={cn("w-full flex items-center gap-[9px] rounded-xl px-[8px] py-[8px] text-start transition-colors hover:bg-gray-50 dark:hover:bg-white/5", !value && "bg-gray-50 dark:bg-white/5")}
           >
             <span className="h-[26px] w-[26px] shrink-0 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center"><LayoutGrid className="h-3.5 w-3.5 text-gray-500 dark:text-white/60" /></span>
-            <span className="flex-1 truncate text-[13px] font-semibold text-gray-700 dark:text-white/80">{placeholder}</span>
+            <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-700 dark:text-white/80"><FitText>{placeholder}</FitText></span>
             {!value && <Check className="h-3.5 w-3.5 text-gray-400" />}
           </button>
           {options.map((c) => {
@@ -356,7 +357,7 @@ function CategorySelect({ value, onChange, placeholder }: { value: string; onCha
                 style={active ? { backgroundColor: `${color.hex}12` } : undefined}
               >
                 {chip(color.hex, getIcon(c.iconName))}
-                <span className="flex-1 truncate text-[13px] font-semibold text-gray-800 dark:text-white/90" style={active ? { color: color.hex } : undefined}>{tc(c.id)}</span>
+                <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-800 dark:text-white/90" style={active ? { color: color.hex } : undefined}><FitText>{tc(c.id)}</FitText></span>
                 {locked && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{tHome("comingSoonBadge")}</span>}
                 {active && <Check className="h-3.5 w-3.5" style={{ color: color.hex }} />}
               </button>
@@ -411,7 +412,7 @@ function ListSelect({ value, onChange, options, placeholder, searchPlaceholder, 
       >
         <MapPin className="h-4 w-4 text-gray-400 shrink-0" />
         {selected?.badge && badge(selected.badge)}
-        <span className="flex-1 truncate">{selected ? selected.label : placeholder}</span>
+        <span className="flex-1 min-w-0 overflow-hidden"><FitText>{selected ? selected.label : placeholder}</FitText></span>
         <ChevronDown className={cn("h-4 w-4 shrink-0 text-gray-400 transition-transform", open && "rotate-180")} />
       </button>
 
@@ -439,7 +440,7 @@ function ListSelect({ value, onChange, options, placeholder, searchPlaceholder, 
                 className={cn("w-full flex items-center gap-[9px] rounded-xl px-[8px] py-[8px] text-start transition-colors hover:bg-gray-50 dark:hover:bg-white/5", !value && "bg-gray-50 dark:bg-white/5")}
               >
                 <span className="shrink-0 min-w-[28px] h-[23px] rounded-md bg-gray-100 dark:bg-white/10 flex items-center justify-center"><LayoutGrid className="h-3 w-3 text-gray-500 dark:text-white/60" /></span>
-                <span className="flex-1 truncate text-[13px] font-semibold text-gray-700 dark:text-white/80">{placeholder}</span>
+                <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-700 dark:text-white/80"><FitText>{placeholder}</FitText></span>
                 {!value && <Check className="h-3.5 w-3.5 text-gray-400" />}
               </button>
             )}
@@ -455,7 +456,7 @@ function ListSelect({ value, onChange, options, placeholder, searchPlaceholder, 
                   className={cn("w-full flex items-center gap-[9px] rounded-xl px-[8px] py-[8px] text-start transition-colors hover:bg-gray-50 dark:hover:bg-white/5", active && "bg-[#00BFA6]/10")}
                 >
                   {o.badge && badge(o.badge, active)}
-                  <span className={cn("flex-1 truncate text-[13px] font-semibold", active ? "text-[#00BFA6]" : "text-gray-800 dark:text-white/90")}>{o.label}</span>
+                  <span className={cn("flex-1 min-w-0 overflow-hidden text-[13px] font-semibold", active ? "text-[#00BFA6]" : "text-gray-800 dark:text-white/90")}><FitText>{o.label}</FitText></span>
                   {active && <Check className="h-3.5 w-3.5 text-[#00BFA6]" />}
                 </button>
               )
@@ -911,7 +912,7 @@ export default function HomePage() {
                           <Icon className="h-4.5 w-4.5" style={{ color: catColor.hex }} />
                         </span>
                         <span className="min-w-0">
-                          <span className="block text-[13px] sm:text-sm font-bold leading-tight text-gray-500 dark:text-white/50 line-clamp-2 lg:line-clamp-none lg:truncate">{tc(catId)}</span>
+                          <span className="block text-[13px] sm:text-sm font-bold leading-tight text-gray-500 dark:text-white/50 min-w-0 "><FitText>{tc(catId)}</FitText></span>
                           <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{t("comingSoonBadge")}</span>
                         </span>
                       </div>
@@ -930,7 +931,7 @@ export default function HomePage() {
                         <Icon className="h-4.5 w-4.5" style={{ color: catColor.hex }} />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-[13px] sm:text-sm font-bold leading-tight text-gray-800 dark:text-white/90 line-clamp-2 lg:line-clamp-none lg:truncate">{tc(catId)}</span>
+                        <span className="block text-[13px] sm:text-sm font-bold leading-tight text-gray-800 dark:text-white/90 min-w-0 "><FitText>{tc(catId)}</FitText></span>
                         <span className="block text-[11px] rtl:text-xs text-gray-400 dark:text-white/40 font-medium">{countsByCategory[catId] || 0} {t("listingsCount")}</span>
                       </span>
                     </Link>

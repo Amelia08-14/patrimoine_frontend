@@ -1,5 +1,6 @@
 "use client"
 
+import { FitText } from "@/components/FitText"
 import { Children, Fragment, forwardRef, isValidElement, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Check, ChevronDown, Search } from "lucide-react"
@@ -199,7 +200,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, Props>(function SelectMe
         className={cn(className, "flex items-center justify-between gap-2 text-start disabled:cursor-not-allowed")}
       >
         {/* Pas de flex-1 : un select compact (unité de prix dans un champ) garde la largeur de son texte. */}
-        <span className={cn("min-w-0 truncate", isPlaceholder && "opacity-70")}>{selected?.label ?? ""}</span>
+        <span className={cn("min-w-0 overflow-hidden", isPlaceholder && "opacity-70")}><FitText>{selected?.label ?? ""}</FitText></span>
         {ownChevron && <ChevronDown className={cn("h-4 w-4 shrink-0 opacity-60 transition-transform", open && "rotate-180")} />}
       </button>
       {mounted && open && pos && createPortal(
@@ -247,7 +248,7 @@ export const SelectMenu = forwardRef<HTMLSelectElement, Props>(function SelectMe
                     o.value === "" && !isSel && "text-gray-500 dark:text-white/50",
                   )}
                 >
-                  <span className="min-w-0 flex-1">{o.label}</span>
+                  <span className="min-w-0 flex-1 overflow-hidden"><FitText>{o.label}</FitText></span>
                   {isSel && <Check className="h-3.5 w-3.5 shrink-0" />}
                 </button>
               )
