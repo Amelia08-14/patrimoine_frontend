@@ -38,7 +38,7 @@ export function FitText({ children, className }: { children: React.ReactNode; cl
     <span ref={boxRef} className={cn("block min-w-0 overflow-hidden", className)}>
       <span
         ref={innerRef}
-        className={cn("inline-block whitespace-nowrap", distance !== 0 && "animate-marquee-title")}
+        className={cn("inline-block whitespace-nowrap", distance !== 0 && "animate-marquee-fit")}
         style={distance !== 0 ? ({ "--scroll-distance": `${distance}px` } as React.CSSProperties) : undefined}
       >
         {children}

@@ -201,6 +201,17 @@ body {
   .animate-marquee-title { animation: none; }
 }
 
+/* Bulles / pastilles / libellés trop longs (FitText) — même défilement que ci-dessus, mais sans pause
+   au survol : on survole justement la bulle pour la lire (retour client du 07/12/2026 « les bulles
+   ne bougent pas »). Avec « réduire les animations » activé, le défilement continue, plus lentement,
+   sinon la fin du texte resterait illisible. */
+.animate-marquee-fit {
+  animation: marquee-title 7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-fit { animation-duration: 12s; }
+}
+
 /* Bandeaux « Points » et « Boutique » de l'accueil : éléments qui flottent / scintillent doucement. */
 @keyframes float-y {
   0%, 100% { transform: translateY(0) rotate(var(--float-rot, 0deg)); }

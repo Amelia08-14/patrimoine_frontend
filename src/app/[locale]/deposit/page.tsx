@@ -9667,51 +9667,53 @@ function DepositPageComponent() {
                                         )}
 
                                         <div className="space-y-6">
-                                            {/* Caution & Charges & Disponibilité Group */}
-                                            <div className="flex flex-col gap-6">
-                                                <div className="flex items-end gap-4 flex-wrap md:flex-nowrap">
+                                            {/* Caution, Charges comprises et Disponibilité sur une même ligne (retour client du 07/12/2026) ;
+                                                sur mobile : Caution + Charges puis Disponibilité en dessous. Le calendrier s'ouvre sous la ligne. */}
+                                            <div className="flex flex-col gap-3">
+                                                <div className="grid grid-cols-2 gap-3 items-end md:grid-cols-[7rem_auto_minmax(0,1fr)] md:gap-4">
                                                     {/* Caution */}
-                                                    <div className="w-32 flex-shrink-0">
+                                                    <div className="min-w-0">
                                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f321')}</FitText></label>
-                                                        <input 
-                                                            {...register("depositMonths")} 
-                                                            type="number" 
+                                                        <input
+                                                            {...register("depositMonths")}
+                                                            type="number"
                                                             min="0"
                                                             onKeyDown={(e) => ["-", "e", "E", "+"].includes(e.key) && e.preventDefault()}
-                                                            className="w-full p-2 border-2 border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#00BFA6] focus:border-[#00BFA6] font-medium text-gray-900" 
-                                                            placeholder="1" 
+                                                            className="w-full h-[52px] px-3 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] focus:border-[#00BFA6] font-medium text-gray-900"
+                                                            placeholder="1"
                                                         />
                                                     </div>
-                                                    
+
                                                     {/* Charges */}
-                                                    <div className="flex-shrink-0">
-                                                         <label className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] transition-colors bg-white group h-[52px]">
-                                                            <div className="flex items-center justify-center w-8 h-8 rounded-full bg-gray-50 group-hover:bg-[#00BFA6]/10 text-gray-500 group-hover:text-[#00BFA6] transition-colors">
-                                                                <Zap className="w-4 h-4" />
-                                                            </div>
-                                                            <input type="checkbox" {...register("chargesIncluded")} className="accent-[#00BFA6] w-5 h-5" />
-                                                            <span className="font-bold text-gray-900 text-sm">{t('f322')}</span>
-                                                        </label>
+                                                    <label className="min-w-0 flex items-center justify-center gap-2 cursor-pointer px-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] transition-colors bg-white h-[52px]">
+                                                        <input type="checkbox" {...register("chargesIncluded")} className="accent-[#00BFA6] w-5 h-5 shrink-0" />
+                                                        <span className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{t('f322')}</FitText></span>
+                                                    </label>
+
+                                                    {/* Disponibilité */}
+                                                    <div className="col-span-2 md:col-span-1 min-w-0">
+                                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f305')}</FitText></label>
+                                                        <AvailabilityPicker
+                                                            mode={availabilityMode}
+                                                            onModeChange={setAvailabilityMode}
+                                                            value={availableDate || undefined}
+                                                            onChange={(iso) => setValue("availableDate", iso, { shouldValidate: true })}
+                                                            open={isCalendarOpen}
+                                                            onOpenChange={setIsCalendarOpen}
+                                                            immediateLabel={t('f306')}
+                                                            preciseLabel={t('availabilityPreciseDate')}
+                                                            showCalendar={false}
+                                                        />
                                                     </div>
                                                 </div>
 
-                                                {/* Disponibilité */}
-                                                <div className="w-full md:max-w-md">
-                                                    <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f305')}</FitText></label>
-                                                    <AvailabilityPicker
-                                                        mode={availabilityMode}
-                                                        onModeChange={setAvailabilityMode}
-                                                        value={availableDate || undefined}
-                                                        onChange={(iso) => setValue("availableDate", iso, { shouldValidate: true })}
-                                                        open={isCalendarOpen}
-                                                        onOpenChange={setIsCalendarOpen}
-                                                        immediateLabel={t('f306')}
-                                                        preciseLabel={t('availabilityPreciseDate')}
-                                                    />
-                                                    {errors.availableDate && <p className="text-red-500 text-sm mt-1">{errors.availableDate.message}</p>}
-                                                </div>
-
-                                                {errors.depositMonths && <p className="text-red-500 text-sm mt-1">{errors.depositMonths.message}</p>}
+                                                {errors.depositMonths && <p className="text-red-500 text-sm">{errors.depositMonths.message}</p>}
+                                                {errors.availableDate && <p className="text-red-500 text-sm md:text-end">{errors.availableDate.message}</p>}
+                                                {availabilityMode === 'DATE' && isCalendarOpen && (
+                                                    <div className="flex md:justify-end">
+                                                        <AvailabilityCalendarPanel value={availableDate || undefined} onChange={(iso) => setValue("availableDate", iso, { shouldValidate: true })} onClose={() => setIsCalendarOpen(false)} />
+                                                    </div>
+                                                )}
                                             </div>
 
                                         </div>
