@@ -1,13 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { Link } from "@/i18n/navigation"
-import { Lock, Mail, Building2 } from "lucide-react"
+import { Lock, Mail, Building2, MailCheck } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export default function LoginPage() {
@@ -21,9 +21,24 @@ export default function LoginPage() {
 
   type LoginForm = z.infer<typeof loginSchema>
 
-  const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
   })
+
+  // Arrivée depuis l'inscription (?inscription=pro|particulier) : encadré « activez votre compte ».
+  // Lu dans window.location plutôt qu'avec useSearchParams pour ne pas exiger de <Suspense>.
+  const [registered, setRegistered] = useState<null | { type: "pro" | "particulier"; email: string | null }>(null)
+
+  useEffect(() => {
+    const type = new URLSearchParams(window.location.search).get("inscription")
+    if (type !== "pro" && type !== "particulier") return
+    let email: string | null = null
+    try {
+      email = sessionStorage.getItem("registeredEmail")
+    } catch {}
+    if (email) setValue("email", email)
+    setRegistered({ type, email })
+  }, [setValue])
 
   const onSubmit = async (data: LoginForm) => {
     setIsLoading(true)
@@ -128,6 +143,26 @@ export default function LoginPage() {
               {t("subtitle")}
             </p>
           </div>
+
+          {registered && (
+            <div role="status" className="flex gap-4 p-5 rounded-2xl border border-[#00BFA6]/30 bg-[#00BFA6]/10 text-left">
+              <div className="shrink-0 h-11 w-11 rounded-full bg-[#00BFA6]/20 text-[#00908A] flex items-center justify-center">
+                <MailCheck size={22} />
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-bold text-gray-900 dark:text-white">{t("registeredTitle")}</p>
+                <p className="text-sm text-gray-700 dark:text-white/70 leading-relaxed">
+                  {registered.email
+                    ? t.rich("registeredMessageEmail", { email: registered.email, b: (chunks) => <strong className="break-all">{chunks}</strong> })
+                    : t("registeredMessage")}
+                </p>
+                {registered.type === "pro" && (
+                  <p className="text-sm text-gray-700 dark:text-white/70 leading-relaxed">{t("registeredProNote")}</p>
+                )}
+                <p className="text-xs text-gray-500 dark:text-white/50">{t("registeredSpamHint")}</p>
+              </div>
+            </div>
+          )}
 
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-4">

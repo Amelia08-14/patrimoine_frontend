@@ -113,7 +113,12 @@
       "loggingIn": "Logging in...",
       "submit": "Log in",
       "noAccount": "Don't have an account yet?",
-      "createAccount": "Create an account"
+      "createAccount": "Create an account",
+      "registeredTitle": "Your account has been created!",
+      "registeredMessageEmail": "To activate it, click the link we just sent to <b>{email}</b>. You can then log in below.",
+      "registeredMessage": "To activate it, click the link we just sent you by email. You can then log in below.",
+      "registeredProNote": "Once activated, remember to complete your business profile (commercial register, agreement, tax IDs...): it will be reviewed by our team before you can post a listing.",
+      "registeredSpamHint": "Can't find the email? Check your spam folder."
     },
     "activate": {
       "loading": "Activating your account...",
