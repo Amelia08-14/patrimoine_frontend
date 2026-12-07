@@ -113,7 +113,12 @@
       "loggingIn": "Connexion...",
       "submit": "Se connecter",
       "noAccount": "Pas encore de compte ?",
-      "createAccount": "Créer un compte"
+      "createAccount": "Créer un compte",
+      "registeredTitle": "Votre compte a bien été créé !",
+      "registeredMessageEmail": "Pour l'activer, cliquez sur le lien que nous venons d'envoyer à <b>{email}</b>. Vous pourrez ensuite vous connecter ci-dessous.",
+      "registeredMessage": "Pour l'activer, cliquez sur le lien que nous venons de vous envoyer par email. Vous pourrez ensuite vous connecter ci-dessous.",
+      "registeredProNote": "Après activation, pensez à compléter votre profil professionnel (registre de commerce, agrément, NIF/NIS...) : il sera validé par notre équipe avant que vous puissiez déposer une annonce.",
+      "registeredSpamHint": "Vous ne trouvez pas l'email ? Vérifiez vos courriers indésirables (spam)."
     },
     "activate": {
       "loading": "Activation en cours...",

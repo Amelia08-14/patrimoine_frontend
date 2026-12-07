@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
-import { Link } from "@/i18n/navigation"
+import { Link, useRouter } from "@/i18n/navigation"
 import { Lock, Mail, Phone, Building2, User, Building, Hotel, PartyPopper, Warehouse, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -86,6 +86,7 @@ const ACTIVITY_FAMILIES: Array<{
 export default function RegisterPage() {
   const t = useTranslations("Auth.register")
   const tActivities = useTranslations("RegisterActivities")
+  const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [userType, setUserType] = useState<"PARTICULIER" | "SOCIETE">("PARTICULIER")
   const [activityFamily, setActivityFamily] = useState<ActivityFamilyId | null>(null)
@@ -251,7 +252,15 @@ export default function RegisterPage() {
         // avec ses documents juridiques (RC, agrément, NIF/NIS) avant de pouvoir déposer une
         // annonce — en plus du blocage déjà en place au moment du dépôt (retour client du
         // 17/10/2026 : "créer un message de suite validation profil avec les documents juridiques").
-        alert(userType === "SOCIETE" ? t("successMessageSociete") : t("successMessage"))
+        // Après l'inscription, on quitte le formulaire pour la page de connexion, qui affiche un
+        // encadré demandant d'activer le compte via le lien reçu par email (demande du 07/12/2026 :
+        // l'utilisateur restait sur la page d'inscription). L'email est passé par sessionStorage
+        // (pas dans l'URL) pour pré-remplir le champ et l'afficher dans le message.
+        try {
+          sessionStorage.setItem("registeredEmail", data.email.trim().toLowerCase())
+        } catch {}
+        router.push(`/auth/login?inscription=${userType === "SOCIETE" ? "pro" : "particulier"}`)
+        return
       } else {
         const errorData = await response.json()
         if (response.status === 409) {
