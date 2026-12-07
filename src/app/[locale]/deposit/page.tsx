@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
-import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, addDays, getDay, isBefore, startOfDay } from "date-fns"
+import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, endOfWeek, eachDayOfInterval, isSameMonth, isSameDay, addDays, getDay, isBefore, startOfDay, parseISO } from "date-fns"
 import { fr } from "date-fns/locale"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
@@ -1648,16 +1648,17 @@ const HotelCounterField = ({ value, onChange, min = 0, size = "md" }: { value: s
   )
 }
 
+// Calendrier « date précise » (Disponibilité) — retour client du 07/12/2026 : tout le calendrier est
+// ouvert à partir d'aujourd'hui, aucune date future n'est bloquée. On ne peut pas reculer avant le
+// mois en cours (seuls les jours déjà passés sont grisés) ; un jour du mois voisin affiché dans la
+// grille est sélectionnable lui aussi et fait basculer le calendrier sur son mois.
 const InlineCalendar = ({ value, onChange }: { value?: Date, onChange: (date: Date) => void }) => {
-    const [currentMonth, setCurrentMonth] = useState(new Date())
-    
-    // Sync currentMonth if value changes and is valid
-    useEffect(() => {
-        if (value) setCurrentMonth(value)
-    }, [])
+    const today = startOfDay(new Date())
+    const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(value && !isBefore(value, today) ? value : today))
 
-    const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1))
-    const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1))
+    const canGoBack = isBefore(startOfMonth(today), startOfMonth(currentMonth))
+    const nextMonth = () => setCurrentMonth(m => addMonths(m, 1))
+    const prevMonth = () => { if (canGoBack) setCurrentMonth(m => subMonths(m, 1)) }
 
     const days = eachDayOfInterval({
         start: startOfWeek(startOfMonth(currentMonth), { weekStartsOn: 1 }),
@@ -1667,45 +1668,46 @@ const InlineCalendar = ({ value, onChange }: { value?: Date, onChange: (date: Da
     const weekDays = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"]
 
     return (
-        <div className="bg-white rounded-xl border-2 border-gray-200 p-4 w-full max-w-sm">
-            <div className="flex items-center justify-between mb-4">
-                <button type="button" onClick={prevMonth} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <ArrowLeft className="w-5 h-5 text-gray-600" />
+        <div className="w-full select-none">
+            <div className="flex items-center justify-between gap-2 mb-3">
+                <button type="button" onClick={prevMonth} disabled={!canGoBack} aria-label="Mois précédent" className="h-9 w-9 flex items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:border-[#00BFA6] hover:text-[#00BFA6] transition-colors disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-gray-200 disabled:hover:text-gray-600">
+                    <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
                 </button>
-                <span className="font-bold text-gray-900 capitalize">
+                <span className="font-bold text-gray-900 capitalize text-base">
                     {format(currentMonth, "MMMM yyyy", { locale: fr })}
                 </span>
-                <button type="button" onClick={nextMonth} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                    <ArrowLeft className="w-5 h-5 text-gray-600 rotate-180" />
+                <button type="button" onClick={nextMonth} aria-label="Mois suivant" className="h-9 w-9 flex items-center justify-center rounded-full border border-gray-200 text-gray-600 hover:border-[#00BFA6] hover:text-[#00BFA6] transition-colors">
+                    <ArrowLeft className="w-4 h-4 rotate-180 rtl:rotate-0" />
                 </button>
             </div>
-            
-            <div className="grid grid-cols-7 gap-1 mb-2">
+
+            <div className="grid grid-cols-7 gap-1 mb-1">
                 {weekDays.map(d => (
-                    <div key={d} className="text-center text-xs font-bold text-gray-400 py-1">
+                    <div key={d} className="text-center text-[11px] font-bold uppercase tracking-wide text-gray-400 py-1">
                         {d}
                     </div>
                 ))}
             </div>
 
             <div className="grid grid-cols-7 gap-1">
-                {days.map((day, idx) => {
+                {days.map((day) => {
                     const isSelected = value ? isSameDay(day, value) : false
                     const isCurrentMonth = isSameMonth(day, currentMonth)
-                    const isPast = isBefore(day, startOfDay(new Date()))
+                    const isPast = isBefore(day, today)
+                    const isToday = isSameDay(day, today)
 
                     return (
                         <button
-                            key={day.toString()}
+                            key={day.toISOString()}
                             type="button"
                             disabled={isPast}
-                            onClick={() => onChange(day)}
+                            onClick={() => { if (!isCurrentMonth) setCurrentMonth(startOfMonth(day)); onChange(day) }}
                             className={cn(
-                                "h-10 w-10 rounded-lg flex items-center justify-center text-sm font-medium transition-all",
-                                !isCurrentMonth && "text-gray-300",
-                                isCurrentMonth && !isSelected && !isPast && "text-gray-700 hover:bg-gray-100 hover:text-[#00BFA6]",
-                                isSelected && "bg-[#00BFA6] text-white shadow-md shadow-[#00BFA6]/20",
-                                isPast && "text-gray-300 cursor-not-allowed opacity-50"
+                                "aspect-square w-full rounded-full flex items-center justify-center text-sm font-semibold transition-all",
+                                isPast && "text-gray-300 cursor-not-allowed",
+                                !isPast && !isSelected && (isCurrentMonth ? "text-gray-800" : "text-gray-400") + " hover:bg-[#00BFA6]/10 hover:text-[#00BFA6]",
+                                isToday && !isSelected && "ring-2 ring-inset ring-[#00BFA6]/50 text-[#00BFA6]",
+                                isSelected && "bg-[#00BFA6] text-white shadow-md shadow-[#00BFA6]/30"
                             )}
                         >
                             {format(day, "d")}
@@ -1713,6 +1715,60 @@ const InlineCalendar = ({ value, onChange }: { value?: Date, onChange: (date: Da
                     )
                 })}
             </div>
+
+            <div className="mt-3 flex justify-center">
+                <button type="button" onClick={() => { setCurrentMonth(startOfMonth(today)); onChange(today) }} className="text-xs font-bold text-[#00BFA6] hover:underline">
+                    Aujourd&apos;hui
+                </button>
+            </div>
+        </div>
+    )
+}
+
+// Disponibilité d'une location : « Immédiate » ou « Date précise ». Deux boutons de même taille ;
+// la date choisie s'affiche sur une seule ligne (défilement si elle ne tient pas) et le calendrier
+// s'ouvre dans le flux, sous les boutons, pour être toujours entièrement visible.
+const AvailabilityCalendarPanel = ({ value, onChange, onClose }: { value?: string, onChange: (isoDate: string) => void, onClose: () => void }) => (
+    <div className="mt-3 w-full max-w-sm rounded-2xl border-2 border-[#00BFA6]/30 bg-white p-4 shadow-lg animate-fade-in">
+        <InlineCalendar
+            value={value ? parseISO(value) : undefined}
+            onChange={(date) => { onChange(format(date, "yyyy-MM-dd")); onClose() }}
+        />
+    </div>
+)
+
+const AvailabilityPicker = ({ mode, onModeChange, value, onChange, open, onOpenChange, immediateLabel, preciseLabel, showCalendar = true }: {
+    mode: 'IMMEDIATE' | 'DATE'
+    onModeChange: (mode: 'IMMEDIATE' | 'DATE') => void
+    value?: string
+    onChange: (isoDate: string) => void
+    open: boolean
+    onOpenChange: (open: boolean) => void
+    immediateLabel: string
+    preciseLabel: string
+    // false : le calendrier est rendu à part (AvailabilityCalendarPanel), sous la ligne qui contient les boutons.
+    showCalendar?: boolean
+}) => {
+    const selected = value ? parseISO(value) : undefined
+    const chip = (active: boolean) => cn(
+        "min-w-0 h-[52px] flex items-center justify-center gap-2 px-3 rounded-xl border-2 font-bold text-sm transition-colors",
+        active ? "border-[#00BFA6] bg-[#00BFA6]/10 text-[#00BFA6]" : "border-gray-200 bg-white text-gray-900 hover:border-[#00BFA6]"
+    )
+    return (
+        <div className="w-full">
+            <div className="grid grid-cols-2 gap-3">
+                <button type="button" className={chip(mode === 'IMMEDIATE')} aria-pressed={mode === 'IMMEDIATE'} onClick={() => { onModeChange('IMMEDIATE'); onOpenChange(false) }}>
+                    <Clock className="w-4 h-4 shrink-0" />
+                    <FitText>{immediateLabel}</FitText>
+                </button>
+                <button type="button" className={chip(mode === 'DATE')} aria-pressed={mode === 'DATE'} aria-expanded={mode === 'DATE' && open} onClick={() => { if (mode !== 'DATE') { onModeChange('DATE'); onOpenChange(true) } else onOpenChange(!open) }}>
+                    <CalendarIcon className="w-4 h-4 shrink-0" />
+                    <FitText>{mode === 'DATE' && selected ? format(selected, "dd/MM/yyyy") : preciseLabel}</FitText>
+                </button>
+            </div>
+            {showCalendar && mode === 'DATE' && open && (
+                <AvailabilityCalendarPanel value={value} onChange={onChange} onClose={() => onOpenChange(false)} />
+            )}
         </div>
     )
 }
@@ -4167,12 +4223,12 @@ function DepositPageComponent() {
                                                 </div>
                                             </div>
                                             <span
-                                                className={cn("text-xs md:text-lg font-bold text-center leading-tight max-w-[180px] transition-colors", !isSelected && "text-gray-500")}
+                                                className={cn("w-full min-w-0 text-xs md:text-lg font-bold text-center leading-tight max-w-[180px] transition-colors", !isSelected && "text-gray-500")}
                                                 style={isSelected ? { color: catColor.hex } : undefined}
                                             >
-                                                {catLabel(cat.id)}
+                                                <FitText>{catLabel(cat.id)}</FitText>
                                             </span>
-                                            {standby && <span className="rounded-full bg-amber-100 px-2 md:px-3 py-0.5 md:py-1 text-[10px] md:text-xs font-bold text-amber-800 text-center leading-tight">{t('standbyBadge')}</span>}
+                                            {standby && <span className="min-w-0 rounded-full bg-amber-100 px-2 md:px-3 py-0.5 md:py-1 text-[10px] md:text-xs font-bold text-amber-800 text-center leading-tight"><FitText>{t('standbyBadge')}</FitText></span>}
                                         </div>
                                     )
                                 })}
@@ -4235,12 +4291,12 @@ function DepositPageComponent() {
                                                 </div>
                                             </div>
                                             <span className={cn(
-                                                "text-xs md:text-sm font-bold text-center leading-tight max-w-[140px] transition-colors",
+                                                "w-full min-w-0 text-xs md:text-sm font-bold text-center leading-tight max-w-[140px] transition-colors",
                                                 isSelected ? "text-[#00BFA6]" : "text-gray-500 group-hover:text-[#00BFA6]"
                                             )}>
-                                                {ptLabel(type.id, type.label)}
+                                                <FitText>{ptLabel(type.id, type.label)}</FitText>
                                             </span>
-                                            {locked && <span className="rounded-full bg-amber-100 px-2 md:px-3 py-0.5 md:py-1 text-[10px] md:text-xs font-bold text-amber-800 text-center leading-tight">{t('standbyBadge')}</span>}
+                                            {locked && <span className="min-w-0 rounded-full bg-amber-100 px-2 md:px-3 py-0.5 md:py-1 text-[10px] md:text-xs font-bold text-amber-800 text-center leading-tight"><FitText>{t('standbyBadge')}</FitText></span>}
                                         </div>
                                     )
                                 })}
@@ -4706,7 +4762,7 @@ function DepositPageComponent() {
                                                 {tGroup('INDUSTRIAL_RENTAL_TYPES', INDUSTRIAL_RENTAL_TYPES).map((t) => (
                                                     <label key={t.id} className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white min-w-0">
                                                         <input type="radio" value={t.id} {...register("industrialRentalType")} className="accent-[#00BFA6] w-4 h-4" />
-                                                        <span className="font-bold text-gray-900 text-sm truncate whitespace-nowrap min-w-0" title={t.label}>{t.label}</span>
+                                                        <span className="min-w-0 font-bold text-gray-900 text-sm truncate whitespace-nowrap min-w-0" title={t.label}><FitText>{t.label}</FitText></span>
                                                     </label>
                                                 ))}
 
@@ -4735,7 +4791,7 @@ function DepositPageComponent() {
                                             {tGroup('INDUSTRIAL_GLOBAL_STATES', INDUSTRIAL_GLOBAL_STATES).map((t) => (
                                                 <label key={t.id} className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white min-w-0">
                                                     <input type="radio" value={t.id} {...register("industrialGlobalState")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    <span className="font-bold text-gray-900 text-sm truncate whitespace-nowrap min-w-0" title={t.label}>{t.label}</span>
+                                                    <span className="min-w-0 font-bold text-gray-900 text-sm truncate whitespace-nowrap min-w-0" title={t.label}><FitText>{t.label}</FitText></span>
                                                 </label>
                                             ))}
                                         </div>
@@ -4916,7 +4972,7 @@ function DepositPageComponent() {
                                             </div>
                                             <label className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white">
                                                 <input type="checkbox" {...register("industrialElectricityForceMotrice")} className="accent-[#00BFA6] w-5 h-5" />
-                                                <span className="font-bold text-gray-900 text-sm">{t('f027')}</span>
+                                                <span className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{t('f027')}</FitText></span>
                                             </label>
                                         </div>
                                     </div>
@@ -5265,7 +5321,7 @@ function DepositPageComponent() {
                                             </div>
                                             <label className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white">
                                                 <input type="checkbox" {...register("industrialElectricityForceMotrice")} className="accent-[#00BFA6] w-5 h-5" />
-                                                <span className="font-bold text-gray-900 text-sm">{t('f027')}</span>
+                                                <span className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{t('f027')}</FitText></span>
                                             </label>
                                         </div>
                                     </div>
@@ -5586,7 +5642,7 @@ function DepositPageComponent() {
                                             <div className="font-bold text-gray-900 mb-3">{t('f075')}</div>
                                             <label className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white">
                                                 <input type="checkbox" {...register("cfGenerateur")} className="accent-[#00BFA6] w-5 h-5" />
-                                                <span className="font-bold text-gray-900 text-sm">{t('f076')}</span>
+                                                <span className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{t('f076')}</FitText></span>
                                             </label>
                                             {cfGenerateur && (
                                                 <div className="mt-3">
@@ -6145,7 +6201,7 @@ function DepositPageComponent() {
                                             <label key={eg.id} className="flex items-start gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6]/40 bg-white">
                                                 <input type="radio" value={eg.id} {...register("immeubleEtatGlobal")} className="accent-[#00BFA6] w-4 h-4 mt-1 shrink-0" />
                                                 <div>
-                                                    <div className="font-bold text-gray-900 text-sm">{eg.label}</div>
+                                                    <div className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{eg.label}</FitText></div>
                                                     <div className="text-xs text-gray-500 mt-0.5">{eg.desc}</div>
                                                 </div>
                                             </label>
@@ -6349,8 +6405,8 @@ function DepositPageComponent() {
                                         {tGroup('LOCAL_STYLE', LOCAL_STYLE).map((s) => (
                                             <label key={s.id} className="cursor-pointer">
                                                 <input type="radio" value={s.id} {...register("localStyle")} className="peer sr-only" />
-                                                <div className="w-full p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-300 bg-gray-50">
-                                                    {s.label}
+                                                <div className="min-w-0 w-full p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-300 bg-gray-50">
+                                                    <FitText>{s.label}</FitText>
                                                 </div>
                                             </label>
                                         ))}
@@ -6547,7 +6603,7 @@ function DepositPageComponent() {
                                                     <input type="checkbox" value={item.id} {...register("exteriorFeatures")} className="peer sr-only" />
                                                     <div className="flex flex-col items-center justify-center gap-2 p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all bg-white h-24">
                                                         <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
-                                                        <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_EXTERIOR', item)}</span>
+                                                        <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_EXTERIOR', item)}</FitText></span>
                                                     </div>
                                                 </label>
                                             )
@@ -6565,7 +6621,7 @@ function DepositPageComponent() {
                                                         <input type="checkbox" value={s.id} {...register("securityFeatures")} className="peer sr-only" />
                                                         <div className="flex flex-col items-center gap-2 p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all bg-white h-24">
                                                             <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
-                                                            <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_SECURITY', s)}</span>
+                                                            <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_SECURITY', s)}</FitText></span>
                                                         </div>
                                                     </label>
                                                 )
@@ -6582,7 +6638,7 @@ function DepositPageComponent() {
                                                         <input type="checkbox" value={c.id} {...register("connectivity")} className="peer sr-only" />
                                                         <div className="flex flex-col items-center gap-2 p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all bg-white h-24">
                                                             <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
-                                                            <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_CONNECTIVITY', c)}</span>
+                                                            <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_CONNECTIVITY', c)}</FitText></span>
                                                         </div>
                                                     </label>
                                                 )
@@ -6600,8 +6656,8 @@ function DepositPageComponent() {
                                     {tGroup('BLOC_CUISINE', BLOC_CUISINE).map((c) => (
                                         <label key={c.id} className="cursor-pointer">
                                             <input type="radio" value={c.id} {...register("blocCuisine")} className="peer sr-only" />
-                                            <div className="w-full p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-300 bg-gray-50 text-sm">
-                                                {c.label}
+                                            <div className="min-w-0 w-full p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-300 bg-gray-50 text-sm">
+                                                <FitText>{c.label}</FitText>
                                             </div>
                                         </label>
                                     ))}
@@ -6667,7 +6723,7 @@ function DepositPageComponent() {
                                             </div>
                                             <label className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white">
                                                 <input type="checkbox" {...register("industrialElectricityForceMotrice")} className="accent-[#00BFA6] w-5 h-5" />
-                                                <span className="font-bold text-gray-900 text-sm">{t('f027')}</span>
+                                                <span className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{t('f027')}</FitText></span>
                                             </label>
                                         </div>
                                     </div>
@@ -6818,8 +6874,8 @@ function DepositPageComponent() {
                                                     {BUILDING_TYPOLOGY_MODES.map((m) => (
                                                         <label key={m.id} className="cursor-pointer">
                                                             <input type="radio" value={m.id} {...register("buildingTypologyMode")} className="peer sr-only" />
-                                                            <div className="w-full min-h-[64px] flex items-center justify-center px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 text-center whitespace-normal leading-snug">
-                                                                {optLabel('BUILDING_TYPOLOGY_MODES', m)}
+                                                            <div className="min-w-0 w-full min-h-[64px] flex items-center justify-center px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 text-center whitespace-normal leading-snug">
+                                                                <FitText>{optLabel('BUILDING_TYPOLOGY_MODES', m)}</FitText>
                                                             </div>
                                                         </label>
                                                     ))}
@@ -6881,8 +6937,8 @@ function DepositPageComponent() {
                                                                 {BUILDING_SURFACE_MODES.map((m) => (
                                                                     <label key={m.id} className="cursor-pointer">
                                                                         <input type="radio" value={m.id} {...register("buildingSurfaceMode")} className="peer sr-only" />
-                                                                        <div className="w-full px-2 py-2 rounded-md text-[11px] font-bold text-gray-700 peer-checked:bg-[#00BFA6] peer-checked:text-white transition-colors text-center leading-tight">
-                                                                            {optLabel('BUILDING_SURFACE_MODES', m)}
+                                                                        <div className="min-w-0 w-full px-2 py-2 rounded-md text-[11px] font-bold text-gray-700 peer-checked:bg-[#00BFA6] peer-checked:text-white transition-colors text-center leading-tight">
+                                                                            <FitText>{optLabel('BUILDING_SURFACE_MODES', m)}</FitText>
                                                                         </div>
                                                                     </label>
                                                                 ))}
@@ -6943,8 +6999,8 @@ function DepositPageComponent() {
                                                                 {BUILDING_APARTMENT_STYLES.map((s) => (
                                                                     <label key={s.id} className="cursor-pointer">
                                                                         <input type="checkbox" value={s.id} {...register("buildingApartmentStyle")} className="peer sr-only" />
-                                                                        <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
-                                                                            {optLabel('BUILDING_APARTMENT_STYLES', s)}
+                                                                        <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
+                                                                            <FitText>{optLabel('BUILDING_APARTMENT_STYLES', s)}</FitText>
                                                                         </div>
                                                                     </label>
                                                                 ))}
@@ -6959,8 +7015,8 @@ function DepositPageComponent() {
                                                             {BUILDING_APARTMENT_TYPOLOGIES.map((t) => (
                                                                 <label key={t.id} className="cursor-pointer">
                                                                     <input type="checkbox" value={t.id} {...register("buildingApartmentTypologies")} className="peer sr-only" />
-                                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
-                                                                        {t.label}
+                                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
+                                                                        <FitText>{t.label}</FitText>
                                                                     </div>
                                                                 </label>
                                                             ))}
@@ -7271,8 +7327,8 @@ function DepositPageComponent() {
                                             {APARTMENT_LIFESTYLE_TYPES.map((u) => (
                                                 <label key={u.id} className="cursor-pointer">
                                                     <input type="checkbox" value={u.id} {...register("buildingUsageTypes")} className="peer sr-only" />
-                                                    <div className="px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
-                                                        {optLabel('APARTMENT_LIFESTYLE_TYPES', u)}
+                                                    <div className="min-w-0 px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
+                                                        <FitText>{optLabel('APARTMENT_LIFESTYLE_TYPES', u)}</FitText>
                                                     </div>
                                                 </label>
                                             ))}
@@ -7287,8 +7343,8 @@ function DepositPageComponent() {
                                                 {USAGE_TYPES.map((u) => (
                                                     <label key={u.id} className="cursor-pointer group relative">
                                                         <input type="radio" value={u.id} {...register("usageType")} className="peer sr-only" />
-                                                        <div className="px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
-                                                            {optLabel('USAGE_TYPES', u)}
+                                                        <div className="min-w-0 px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
+                                                            <FitText>{optLabel('USAGE_TYPES', u)}</FitText>
                                                             <div className="relative group/info ms-1">
                                                                 <Info className="h-4 w-4 text-gray-400 hover:text-[#00BFA6]" />
                                                                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover/info:opacity-100 transition-opacity pointer-events-none z-50 text-center font-normal">
@@ -7312,8 +7368,8 @@ function DepositPageComponent() {
                                                 {ENTRY_ACCESS_TYPES.map((u) => (
                                                     <label key={u.id} className="cursor-pointer group relative">
                                                         <input type="radio" value={u.id} {...register("usageType")} className="peer sr-only" />
-                                                        <div className="px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
-                                                            {optLabel('ENTRY_ACCESS_TYPES', u)}
+                                                        <div className="min-w-0 px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
+                                                            <FitText>{optLabel('ENTRY_ACCESS_TYPES', u)}</FitText>
                                                             <div className="relative group/info ms-1">
                                                                 <Info className="h-4 w-4 text-gray-400 hover:text-[#00BFA6]" />
                                                                 <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover/info:opacity-100 transition-opacity pointer-events-none z-50 text-center font-normal">
@@ -7340,7 +7396,7 @@ function DepositPageComponent() {
                                 
                                 {/* Mobile : les deux lignes ne forment qu'une grille de 3 colonnes (Chambres, Suites, Salons /
                                     WC, Salles de bain / Type de salle de bain sur toute la largeur) ; dès md : 2 lignes d'origine. */}
-                                <div className="grid grid-cols-3 gap-3 items-end md:flex md:flex-col md:gap-5">
+                                <div className="grid grid-cols-3 gap-3 items-end md:flex md:flex-col md:items-stretch md:gap-5">
                                     {/* Ligne 1: Chambres, Suites, Salons, Toilettes */}
                                     <div className="contents md:grid md:grid-cols-2 lg:grid-cols-4 md:gap-4 md:items-end">
                                         <div>
@@ -7485,7 +7541,7 @@ function DepositPageComponent() {
                                                                 <Icon className="h-5 w-5 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6] transition-colors" />
                                                             </div>
                                                             <div className="min-h-[36px] flex items-start justify-center px-1">
-                                                                <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_KITCHEN', item)}</span>
+                                                                <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_KITCHEN', item)}</FitText></span>
                                                             </div>
                                                         </div>
                                                     </label>
@@ -7528,7 +7584,7 @@ function DepositPageComponent() {
                                                     <input type="checkbox" value={item.id} {...register("exteriorFeatures")} className="peer sr-only" />
                                                     <div className="flex flex-col items-center justify-center gap-2 p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all bg-white h-24">
                                                         <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
-                                                        <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_EXTERIOR', item)}</span>
+                                                        <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_EXTERIOR', item)}</FitText></span>
                                                     </div>
                                                 </label>
                                             )
@@ -7550,7 +7606,7 @@ function DepositPageComponent() {
                                                             <input type="radio" value={h.id} {...register("heatingType")} className="peer sr-only" />
                                                             <div className="flex flex-col items-center justify-center gap-2 p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all bg-white h-24">
                                                                 <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
-                                                                <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('HEATING_TYPES', h)}</span>
+                                                                <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('HEATING_TYPES', h)}</FitText></span>
                                                             </div>
                                                         </label>
                                                     )
@@ -7570,7 +7626,7 @@ function DepositPageComponent() {
                                                             <input type="radio" value={a.id} {...register("acType")} className="peer sr-only" />
                                                             <div className="flex flex-col items-center justify-center gap-2 p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all bg-white h-24">
                                                                 <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
-                                                                <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('AC_TYPES', a)}</span>
+                                                                <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('AC_TYPES', a)}</FitText></span>
                                                             </div>
                                                         </label>
                                                     )
@@ -7595,7 +7651,7 @@ function DepositPageComponent() {
                                                                     <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
                                                                 </div>
                                                                 <div className="min-h-[32px] flex items-center justify-center">
-                                                                    <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_SECURITY', s)}</span>
+                                                                    <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_SECURITY', s)}</FitText></span>
                                                                 </div>
                                                             </div>
                                                         </label>
@@ -7618,7 +7674,7 @@ function DepositPageComponent() {
                                                                     <Icon className="h-6 w-6 text-gray-400 group-hover:text-gray-600 peer-checked:text-[#00BFA6]" />
                                                                 </div>
                                                                 <div className="min-h-[32px] flex items-center justify-center">
-                                                                    <span className="text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]">{optLabel('VILLA_EQUIPMENTS_CONNECTIVITY', c)}</span>
+                                                                    <span className="min-w-0 text-xs font-bold text-center leading-tight text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{optLabel('VILLA_EQUIPMENTS_CONNECTIVITY', c)}</FitText></span>
                                                                 </div>
                                                             </div>
                                                         </label>
@@ -7724,8 +7780,8 @@ function DepositPageComponent() {
                                                     {...register("extraFloor")} 
                                                     className="peer sr-only" 
                                                 />
-                                                <div className="px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">
-                                                    {floor.label}
+                                                <div className="min-w-0 px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">
+                                                    <FitText>{floor.label}</FitText>
                                                 </div>
                                             </label>
                                         ))}
@@ -7736,7 +7792,7 @@ function DepositPageComponent() {
                                                 {...register("extraFloor")} 
                                                 className="peer sr-only" 
                                             />
-                                            <div className="px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{t('f031')}</div>
+                                            <div className="min-w-0 px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50"><FitText>{t('f031')}</FitText></div>
                                         </label>
                                     </div>
                                 </div>
@@ -7754,7 +7810,7 @@ function DepositPageComponent() {
                                                     className="peer sr-only" 
                                                 />
                                                 <div className="p-4 border-2 rounded-xl text-center peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">
-                                                    <div className="font-bold text-lg text-gray-700 peer-checked:text-[#00BFA6]">{t.label}</div>
+                                                    <div className="min-w-0 font-bold text-lg text-gray-700 peer-checked:text-[#00BFA6]"><FitText>{t.label}</FitText></div>
                                                 </div>
                                             </label>
                                         ))}
@@ -7834,7 +7890,7 @@ function DepositPageComponent() {
                                                     />
                                                     <div className="p-4 border-2 rounded-xl flex flex-col items-center justify-center gap-2 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">
                                                         <Icon className="h-6 w-6 text-gray-500 peer-checked:text-[#00BFA6]" />
-                                                        <span className="text-sm font-medium text-gray-600 peer-checked:text-[#00BFA6]">{type.label}</span>
+                                                        <span className="min-w-0 text-sm font-medium text-gray-600 peer-checked:text-[#00BFA6]"><FitText>{type.label}</FitText></span>
                                                     </div>
                                                 </label>
                                             )
@@ -7847,7 +7903,7 @@ function DepositPageComponent() {
                                                 className="peer sr-only" 
                                             />
                                             <div className="p-4 border-2 rounded-xl flex flex-col items-center justify-center gap-2 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">
-                                                <span className="text-sm font-medium text-gray-600 peer-checked:text-[#00BFA6]">{t('f185')}</span>
+                                                <span className="min-w-0 text-sm font-medium text-gray-600 peer-checked:text-[#00BFA6]"><FitText>{t('f185')}</FitText></span>
                                             </div>
                                         </label>
                                         <label className="cursor-pointer">
@@ -7858,7 +7914,7 @@ function DepositPageComponent() {
                                                 className="peer sr-only" 
                                             />
                                             <div className="p-4 border-2 rounded-xl flex flex-col items-center justify-center gap-2 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">
-                                                <span className="text-sm font-medium text-gray-600 peer-checked:text-[#00BFA6]">{t('f200')}</span>
+                                                <span className="min-w-0 text-sm font-medium text-gray-600 peer-checked:text-[#00BFA6]"><FitText>{t('f200')}</FitText></span>
                                             </div>
                                         </label>
                                     </div>
@@ -7933,7 +7989,7 @@ function DepositPageComponent() {
                                                                 <Icon className="h-6 w-6 text-gray-500 peer-checked:text-[#00BFA6]" />
                                                             </div>
                                                             <div className="flex-1 flex items-start justify-center pt-0">
-                                                                <span className="text-[10px] md:text-[11px] font-bold text-gray-600 peer-checked:text-[#00BFA6] text-center leading-tight">{item.label}</span>
+                                                                <span className="min-w-0 text-[10px] md:text-[11px] font-bold text-gray-600 peer-checked:text-[#00BFA6] text-center leading-tight"><FitText>{item.label}</FitText></span>
                                                             </div>
                                                         </div>
                                                     </label>
@@ -7977,7 +8033,7 @@ function DepositPageComponent() {
                                                                 <Icon className="h-6 w-6 text-gray-500 peer-checked:text-[#00BFA6]" />
                                                             </div>
                                                             <div className="flex-1 flex items-start justify-center pt-0">
-                                                                <span className="text-[10px] md:text-[11px] font-bold text-gray-600 peer-checked:text-[#00BFA6] text-center leading-tight">{item.label}</span>
+                                                                <span className="min-w-0 text-[10px] md:text-[11px] font-bold text-gray-600 peer-checked:text-[#00BFA6] text-center leading-tight"><FitText>{item.label}</FitText></span>
                                                             </div>
                                                         </div>
                                                     </label>
@@ -8006,7 +8062,7 @@ function DepositPageComponent() {
                                                                 <Icon className="h-6 w-6 text-gray-500 peer-checked:text-[#00BFA6]" />
                                                             </div>
                                                             <div className="flex-1 flex items-start justify-center pt-0">
-                                                                <span className="text-[10px] md:text-[11px] font-bold text-gray-600 peer-checked:text-[#00BFA6] text-center leading-tight">{item.label}</span>
+                                                                <span className="min-w-0 text-[10px] md:text-[11px] font-bold text-gray-600 peer-checked:text-[#00BFA6] text-center leading-tight"><FitText>{item.label}</FitText></span>
                                                             </div>
                                                         </div>
                                                     </label>
@@ -8112,7 +8168,7 @@ function DepositPageComponent() {
                                             <div className="flex flex-col justify-end">
                                                 <label className="flex items-center gap-2 cursor-pointer p-3 border-2 border-gray-200 rounded-xl bg-white hover:border-[#00BFA6] transition-all h-[46px]">
                                                     <input type="checkbox" {...register("habSuiteParentale")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    <span className="text-xs font-bold text-gray-700">{t('f216')}</span>
+                                                    <span className="min-w-0 text-xs font-bold text-gray-700"><FitText>{t('f216')}</FitText></span>
                                                 </label>
                                             </div>
                                         </div>
@@ -8132,7 +8188,7 @@ function DepositPageComponent() {
                                             ].map((opt) => (
                                                 <label key={opt.id} className="cursor-pointer">
                                                     <input type="radio" value={opt.id} {...register("habTypeChambre")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{opt.label}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{opt.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -8225,7 +8281,7 @@ function DepositPageComponent() {
                                         {tGroup('HAB_AMBIANCES', HAB_AMBIANCES).map((a) => (
                                             <label key={a.id} className="cursor-pointer">
                                                 <input type="checkbox" value={a.id} {...register("habAmbiances")} className="peer sr-only" />
-                                                <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{a.label}</div>
+                                                <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{a.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8239,7 +8295,7 @@ function DepositPageComponent() {
                                             {tGroup('HAB_PLAGE_ACCES', HAB_PLAGE_ACCES).map((p) => (
                                                 <label key={p.id} className="cursor-pointer">
                                                     <input type="radio" value={p.id} {...register("habPlageAcces")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-blue-200 rounded-full text-sm font-bold text-blue-700 peer-checked:border-blue-500 peer-checked:bg-blue-100 transition-all bg-white">{p.label}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-blue-200 rounded-full text-sm font-bold text-blue-700 peer-checked:border-blue-500 peer-checked:bg-blue-100 transition-all bg-white"><FitText>{p.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -8285,11 +8341,11 @@ function DepositPageComponent() {
                                             <div className="flex flex-wrap gap-3">
                                                 <label className="cursor-pointer">
                                                     <input type="radio" value="INTEGRE" {...register("habThermalLocalisation")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{t('f231')}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{t('f231')}</FitText></div>
                                                 </label>
                                                 <label className="cursor-pointer">
                                                     <input type="radio" value="PROXIMITE" {...register("habThermalLocalisation")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{t('f232')}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{t('f232')}</FitText></div>
                                                 </label>
                                             </div>
                                         </div>
@@ -8302,11 +8358,11 @@ function DepositPageComponent() {
                                             <div className="flex flex-wrap gap-3">
                                                 <label className="cursor-pointer">
                                                     <input type="radio" value="GRATUIT" {...register("habThermalAcces")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{t('f235')}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{t('f235')}</FitText></div>
                                                 </label>
                                                 <label className="cursor-pointer">
                                                     <input type="radio" value="PAYANT" {...register("habThermalAcces")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{t('f236')}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{t('f236')}</FitText></div>
                                                 </label>
                                             </div>
                                         </div>
@@ -8327,7 +8383,7 @@ function DepositPageComponent() {
                                                 ].map((opt) => (
                                                     <label key={opt.id} className="cursor-pointer">
                                                         <input type="radio" value={opt.id} {...register("habClimatAcces")} className="peer sr-only" />
-                                                        <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{opt.label}</div>
+                                                        <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{opt.label}</FitText></div>
                                                     </label>
                                                 ))}
                                             </div>
@@ -8354,7 +8410,7 @@ function DepositPageComponent() {
                                         {tGroup('HAB_VUES', HAB_VUES).map((v) => (
                                             <label key={v.id} className="cursor-pointer">
                                                 <input type="checkbox" value={v.id} {...register("habVues")} className="peer sr-only" />
-                                                <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{v.label}</div>
+                                                <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{v.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8385,7 +8441,7 @@ function DepositPageComponent() {
                                         {tGroup('HAB_ATTRACTIONS', HAB_ATTRACTIONS).map((a) => (
                                             <label key={a.id} className="cursor-pointer">
                                                 <input type="checkbox" value={a.id} {...register("habAttractions")} className="peer sr-only" />
-                                                <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{a.label}</div>
+                                                <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{a.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8404,7 +8460,7 @@ function DepositPageComponent() {
                                         {tGroup('HAB_REPAS', HAB_REPAS).map((r) => (
                                             <label key={r.id} className="cursor-pointer">
                                                 <input type="checkbox" value={r.id} {...register("habRepas")} className="peer sr-only" />
-                                                <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{r.label}</div>
+                                                <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{r.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8439,7 +8495,7 @@ function DepositPageComponent() {
                                         {tGroup('HAB_EQUIPEMENTS_CUISINE', HAB_EQUIPEMENTS_CUISINE).map((e) => (
                                             <label key={e.id} className="cursor-pointer">
                                                 <input type="checkbox" value={e.id} {...register("habCuisineEquipements")} className="peer sr-only" />
-                                                <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{e.label}</div>
+                                                <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{e.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8452,7 +8508,7 @@ function DepositPageComponent() {
                                         {tGroup('HAB_CONFORT', HAB_CONFORT).map((c) => (
                                             <label key={c.id} className="cursor-pointer">
                                                 <input type="checkbox" value={c.id} {...register("habConfort")} className="peer sr-only" />
-                                                <div className="p-3 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-gray-50 hover:border-gray-400">{c.label}</div>
+                                                <div className="min-w-0 p-3 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-gray-50 hover:border-gray-400"><FitText>{c.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8528,7 +8584,7 @@ function DepositPageComponent() {
                                         {[{ id: "18", label: "18 ans révolus" }, { id: "21", label: "21 ans révolus" }].map((opt) => (
                                             <label key={opt.id} className="cursor-pointer">
                                                 <input type="radio" value={opt.id} {...register("habAgeMin")} className="peer sr-only" />
-                                                <div className="px-6 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{opt.label}</div>
+                                                <div className="min-w-0 px-6 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{opt.label}</FitText></div>
                                             </label>
                                         ))}
                                     </div>
@@ -8570,7 +8626,7 @@ function DepositPageComponent() {
                                             ].map((opt) => (
                                                 <label key={opt.id} className="cursor-pointer flex-1">
                                                     <input type="radio" value={opt.id} {...register("habReceptionMode")} className="peer sr-only" />
-                                                    <div className="p-3 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{opt.label}</div>
+                                                    <div className="min-w-0 p-3 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{opt.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -8641,7 +8697,7 @@ function DepositPageComponent() {
                                             ].map((opt) => (
                                                 <label key={opt.id} className="cursor-pointer">
                                                     <input type="radio" value={opt.id} {...register("hsClassification")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{opt.label}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{opt.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -8758,7 +8814,7 @@ function DepositPageComponent() {
                                                     ].map((opt) => (
                                                         <label key={opt.id} className="cursor-pointer">
                                                             <input type="radio" value={opt.id} {...register("hsMcEtage")} className="peer sr-only" />
-                                                            <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{opt.label}</div>
+                                                            <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{opt.label}</FitText></div>
                                                         </label>
                                                     ))}
                                                 </div>
@@ -9005,7 +9061,7 @@ function DepositPageComponent() {
                                                 {tGroup('HS_ESPACES_COMMUNS', HS_ESPACES_COMMUNS).map((c) => (
                                                     <label key={c.id} className="cursor-pointer">
                                                         <input type="checkbox" value={c.id} {...register("hsChEspacesCommuns")} className="peer sr-only" />
-                                                        <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{c.label}</div>
+                                                        <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{c.label}</FitText></div>
                                                     </label>
                                                 ))}
                                             </div>
@@ -9073,11 +9129,11 @@ function DepositPageComponent() {
                                             <div className="flex flex-wrap gap-3">
                                                 <label className="cursor-pointer">
                                                     <input type="radio" value="LIT_SIMPLE" {...register("hsPlTypeCouchage")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{t('hsLitSimpleStandard')}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{t('hsLitSimpleStandard')}</FitText></div>
                                                 </label>
                                                 <label className="cursor-pointer">
                                                     <input type="radio" value="LIT_SUPERPOSE" {...register("hsPlTypeCouchage")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{t('hsLitSuperposePosition')}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{t('hsLitSuperposePosition')}</FitText></div>
                                                 </label>
                                             </div>
                                         </div>
@@ -9107,7 +9163,7 @@ function DepositPageComponent() {
                                                 {tGroup('HS_EQUIPEMENTS_PLACE_LIT', HS_EQUIPEMENTS_PLACE_LIT).map((e) => (
                                                     <label key={e.id} className="cursor-pointer">
                                                         <input type="checkbox" value={e.id} {...register("hsPlEquipements")} className="peer sr-only" />
-                                                        <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{e.label}</div>
+                                                        <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{e.label}</FitText></div>
                                                     </label>
                                                 ))}
                                             </div>
@@ -9123,7 +9179,7 @@ function DepositPageComponent() {
                                                 {tGroup('HS_ESPACES_COMMUNS', HS_ESPACES_COMMUNS).map((c) => (
                                                     <label key={c.id} className="cursor-pointer">
                                                         <input type="checkbox" value={c.id} {...register("hsPlEspacesCommuns")} className="peer sr-only" />
-                                                        <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{c.label}</div>
+                                                        <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{c.label}</FitText></div>
                                                     </label>
                                                 ))}
                                             </div>
@@ -9215,7 +9271,7 @@ function DepositPageComponent() {
                                             {[{ id: "FIXED", label: t('depPriceFixed') }, { id: "NEGOTIABLE", label: t('depPriceNegotiable') }].map((opt) => (
                                                 <label key={opt.id} className="cursor-pointer">
                                                     <input type="radio" value={opt.id} {...register("priceType")} className="peer sr-only" />
-                                                    <div className="px-5 py-2 border-2 border-gray-200 rounded-full font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-sm">{opt.label}</div>
+                                                    <div className="min-w-0 px-5 py-2 border-2 border-gray-200 rounded-full font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-sm"><FitText>{opt.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -9240,7 +9296,7 @@ function DepositPageComponent() {
                                                 {tGroup('HAB_ACOMPTE_OPTIONS', HAB_ACOMPTE_OPTIONS).map((a) => (
                                                     <label key={a.id} className="cursor-pointer">
                                                         <input type="radio" value={a.id} {...register("habAcompte")} className="peer sr-only" />
-                                                        <div className="px-5 py-2 border-2 border-gray-200 rounded-full font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-sm">{a.label}</div>
+                                                        <div className="min-w-0 px-5 py-2 border-2 border-gray-200 rounded-full font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-sm"><FitText>{a.label}</FitText></div>
                                                     </label>
                                                 ))}
                                                 <div className="flex items-center gap-2">
@@ -9257,11 +9313,11 @@ function DepositPageComponent() {
                                     <div className="flex gap-4">
                                         <label className="cursor-pointer flex-1">
                                             <input type="radio" value="NON_ACCEPTEE" {...register("habAnnulation")} className="peer sr-only" />
-                                            <div className="p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-red-400 peer-checked:bg-red-50 peer-checked:text-red-600 transition-all bg-white text-sm">{t('f282')}</div>
+                                            <div className="min-w-0 p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-red-400 peer-checked:bg-red-50 peer-checked:text-red-600 transition-all bg-white text-sm"><FitText>{t('f282')}</FitText></div>
                                         </label>
                                         <label className="cursor-pointer flex-1">
                                             <input type="radio" value="FLEXIBLE" {...register("habAnnulation")} className="peer sr-only" />
-                                            <div className="p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50 peer-checked:text-[#00BFA6] transition-all bg-white text-sm">{t('f283')}</div>
+                                            <div className="min-w-0 p-3 border-2 border-gray-200 rounded-xl text-center font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50 peer-checked:text-[#00BFA6] transition-all bg-white text-sm"><FitText>{t('f283')}</FitText></div>
                                         </label>
                                     </div>
                                     {habAnnulation === "FLEXIBLE" && (
@@ -9272,7 +9328,7 @@ function DepositPageComponent() {
                                                     {tGroup('HAB_DELAI_ANNULATION', HAB_DELAI_ANNULATION).map((d) => (
                                                         <label key={d.id} className="cursor-pointer">
                                                             <input type="radio" value={d.id} {...register("habDelaiAnnulation")} className="peer sr-only" />
-                                                            <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{d.label}</div>
+                                                            <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{d.label}</FitText></div>
                                                         </label>
                                                     ))}
                                                 </div>
@@ -9283,7 +9339,7 @@ function DepositPageComponent() {
                                                     {tGroup('HAB_NON_RESPECT', HAB_NON_RESPECT).map((n) => (
                                                         <label key={n.id} className="cursor-pointer">
                                                             <input type="radio" value={n.id} {...register("habNonRespect")} className="peer sr-only" />
-                                                            <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-orange-400 peer-checked:bg-orange-50 peer-checked:text-orange-700 transition-all bg-white">{n.label}</div>
+                                                            <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-orange-400 peer-checked:bg-orange-50 peer-checked:text-orange-700 transition-all bg-white"><FitText>{n.label}</FitText></div>
                                                         </label>
                                                     ))}
                                                 </div>
@@ -9299,11 +9355,11 @@ function DepositPageComponent() {
                                         <div className="flex gap-3">
                                             <label className="cursor-pointer flex-1">
                                                 <input type="radio" value="false" {...register("habCaution")} className="peer sr-only" />
-                                                <div className="p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-gray-500 peer-checked:bg-gray-100 transition-all bg-white">{t('f019')}</div>
+                                                <div className="min-w-0 p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-gray-500 peer-checked:bg-gray-100 transition-all bg-white"><FitText>{t('f019')}</FitText></div>
                                             </label>
                                             <label className="cursor-pointer flex-1">
                                                 <input type="radio" value="true" {...register("habCaution")} className="peer sr-only" />
-                                                <div className="p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50 peer-checked:text-[#00BFA6] transition-all bg-white">{t('f018')}</div>
+                                                <div className="min-w-0 p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{t('f018')}</FitText></div>
                                             </label>
                                         </div>
                                         {habCaution && (
@@ -9318,11 +9374,11 @@ function DepositPageComponent() {
                                         <div className="flex gap-3">
                                             <label className="cursor-pointer flex-1">
                                                 <input type="radio" value="INCLUS" {...register("habFraisMenage")} className="peer sr-only" />
-                                                <div className="p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50 peer-checked:text-[#00BFA6] transition-all bg-white">{t('f289')}</div>
+                                                <div className="min-w-0 p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-green-50 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{t('f289')}</FitText></div>
                                             </label>
                                             <label className="cursor-pointer flex-1">
                                                 <input type="radio" value="SUPPLEMENT" {...register("habFraisMenage")} className="peer sr-only" />
-                                                <div className="p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-orange-400 peer-checked:bg-orange-50 peer-checked:text-orange-700 transition-all bg-white">{t('f290')}</div>
+                                                <div className="min-w-0 p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-orange-400 peer-checked:bg-orange-50 peer-checked:text-orange-700 transition-all bg-white"><FitText>{t('f290')}</FitText></div>
                                             </label>
                                         </div>
                                         {habFraisMenage === "SUPPLEMENT" && (
@@ -9343,7 +9399,7 @@ function DepositPageComponent() {
                                             {tGroup('HAB_PAIEMENTS_LOCAUX', HAB_PAIEMENTS_LOCAUX).map((p) => (
                                                 <label key={p.id} className="cursor-pointer">
                                                     <input type="checkbox" value={p.id} {...register("habPaiements")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{p.label}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{p.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -9354,7 +9410,7 @@ function DepositPageComponent() {
                                             {tGroup('HAB_PAIEMENTS_INTL', HAB_PAIEMENTS_INTL).map((p) => (
                                                 <label key={p.id} className="cursor-pointer">
                                                     <input type="checkbox" value={p.id} {...register("habPaiements")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">{p.label}</div>
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300"><FitText>{p.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -9378,7 +9434,7 @@ function DepositPageComponent() {
                                             {[{ id: "AUCUN", label: t('f031') }, { id: "1_NUIT", label: t('depBuffer1Night') }].map((opt) => (
                                                 <label key={opt.id} className="cursor-pointer flex-1">
                                                     <input type="radio" value={opt.id} {...register("habDelaiPreparation")} className="peer sr-only" />
-                                                    <div className="p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{opt.label}</div>
+                                                    <div className="min-w-0 p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{opt.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -9389,7 +9445,7 @@ function DepositPageComponent() {
                                             {[{ id: "TOUTE_ANNEE", label: t('depAllYear') }, { id: "SAISONNIER", label: t('depSeasonal') }].map((opt) => (
                                                 <label key={opt.id} className="cursor-pointer flex-1">
                                                     <input type="radio" value={opt.id} {...register("habPeriodeOuverture")} className="peer sr-only" />
-                                                    <div className="p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white">{opt.label}</div>
+                                                    <div className="min-w-0 p-2 border-2 border-gray-200 rounded-xl text-center text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white"><FitText>{opt.label}</FitText></div>
                                                 </label>
                                             ))}
                                         </div>
@@ -9429,40 +9485,19 @@ function DepositPageComponent() {
                             <div className="space-y-5 md:space-y-8">
                                 <section className="space-y-4 md:space-y-6">
                                     <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2">{t('f305')}</h2>
-                                    <div className="relative">
+                                    <div>
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f305')}</FitText></label>
-                                        <div className="flex gap-4">
-                                            <label className="flex items-center gap-2 cursor-pointer bg-white border-2 border-gray-200 p-3 rounded-xl hover:border-[#00BFA6] transition-colors flex-1 justify-center group h-[52px]">
-                                                <input type="radio" name="availabilityMode" value="IMMEDIATE" checked={availabilityMode === 'IMMEDIATE'} onChange={() => { setAvailabilityMode('IMMEDIATE'); setIsCalendarOpen(false); }} className="accent-[#00BFA6] w-4 h-4" />
-                                                <span className="text-gray-900 font-bold text-sm group-hover:text-[#00BFA6]">{t('f306')}</span>
-                                            </label>
-                                            <label className="flex items-center gap-2 cursor-pointer bg-white border-2 border-gray-200 p-3 rounded-xl hover:border-[#00BFA6] transition-colors flex-1 justify-center group h-[52px]" onClick={() => { if (availabilityMode === 'DATE') setIsCalendarOpen(!isCalendarOpen); }}>
-                                                <input type="radio" name="availabilityMode" value="DATE" checked={availabilityMode === 'DATE'} onChange={() => { setAvailabilityMode('DATE'); setIsCalendarOpen(true); }} className="accent-[#00BFA6] w-4 h-4" />
-                                                <span className="text-gray-900 font-bold text-sm group-hover:text-[#00BFA6]">
-                                                    {availabilityMode === 'DATE' && availableDate ? format(new Date(availableDate), "dd MMM yyyy", { locale: fr }) : "Date précise"}
-                                                </span>
-                                            </label>
-                                        </div>
+                                        <AvailabilityPicker
+                                            mode={availabilityMode}
+                                            onModeChange={setAvailabilityMode}
+                                            value={availableDate || undefined}
+                                            onChange={(iso) => setValue("availableDate", iso, { shouldValidate: true })}
+                                            open={isCalendarOpen}
+                                            onOpenChange={setIsCalendarOpen}
+                                            immediateLabel={t('f306')}
+                                            preciseLabel={t('availabilityPreciseDate')}
+                                        />
                                         {errors.availableDate && <p className="text-red-500 text-sm mt-1">{errors.availableDate.message}</p>}
-
-                                        {availabilityMode === 'DATE' && isCalendarOpen && (
-                                            <div className="absolute end-0 top-full mt-2 z-[100] animate-fade-in">
-                                                <div className="bg-white shadow-2xl rounded-xl p-4 border border-gray-200 relative">
-                                                    <button type="button" onClick={() => setIsCalendarOpen(false)} className="absolute top-2 right-2 p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 rounded-full transition-colors">
-                                                        <X className="w-4 h-4" />
-                                                    </button>
-                                                    <div className="pt-2">
-                                                        <InlineCalendar 
-                                                            value={availableDate ? new Date(availableDate) : undefined}
-                                                            onChange={(date) => {
-                                                                setValue("availableDate", format(date, "yyyy-MM-dd"), { shouldValidate: true });
-                                                                setIsCalendarOpen(false);
-                                                            }}
-                                                        />
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
                                     </div>
 
                                     <div className="bg-gray-50 border border-gray-200 rounded-xl p-4 space-y-4">
@@ -9476,7 +9511,7 @@ function DepositPageComponent() {
                                                     checked={usineShowPrice === true}
                                                     onChange={() => setUsineShowPrice(true)}
                                                 />
-                                                <div className="px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white">{t('f018')}</div>
+                                                <div className="min-w-0 px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white"><FitText>{t('f018')}</FitText></div>
                                             </label>
                                             <label className="cursor-pointer">
                                                 <input
@@ -9486,7 +9521,7 @@ function DepositPageComponent() {
                                                     checked={usineShowPrice === false}
                                                     onChange={() => setUsineShowPrice(false)}
                                                 />
-                                                <div className="px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white">{t('f019')}</div>
+                                                <div className="min-w-0 px-6 py-3 border-2 rounded-xl font-medium text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white"><FitText>{t('f019')}</FitText></div>
                                             </label>
                                         </div>
 
@@ -9525,11 +9560,11 @@ function DepositPageComponent() {
                                                         <div className="flex gap-2">
                                                             <label className="cursor-pointer">
                                                                 <input type="radio" value="FIXED" {...register("priceType")} className="peer sr-only" />
-                                                                <div className="h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[100px]">{t('f313')}</div>
+                                                                <div className="min-w-0 h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[100px]"><FitText>{t('f313')}</FitText></div>
                                                             </label>
                                                             <label className="cursor-pointer">
                                                                 <input type="radio" value="NEGOTIABLE" {...register("priceType")} className="peer sr-only" />
-                                                                <div className="h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[120px]">{t('f314')}</div>
+                                                                <div className="min-w-0 h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[120px]"><FitText>{t('f314')}</FitText></div>
                                                             </label>
                                                         </div>
                                                     </div>
@@ -9588,11 +9623,11 @@ function DepositPageComponent() {
                                                 <div className="flex gap-2">
                                                     <label className="cursor-pointer">
                                                         <input type="radio" value="FIXED" {...register("priceType")} className="peer sr-only" />
-                                                        <div className="h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[100px]">{t('f313')}</div>
+                                                        <div className="min-w-0 h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[100px]"><FitText>{t('f313')}</FitText></div>
                                                     </label>
                                                     <label className="cursor-pointer">
                                                         <input type="radio" value="NEGOTIABLE" {...register("priceType")} className="peer sr-only" />
-                                                        <div className="h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[120px]">{t('f314')}</div>
+                                                        <div className="min-w-0 h-full px-6 flex items-center justify-center border-2 rounded-xl font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:text-[#00BFA6] peer-checked:bg-green-50 transition-all hover:border-gray-300 bg-white min-w-[120px]"><FitText>{t('f314')}</FitText></div>
                                                     </label>
                                                 </div>
                                             </div>
@@ -9658,44 +9693,22 @@ function DepositPageComponent() {
                                                             <span className="font-bold text-gray-900 text-sm">{t('f322')}</span>
                                                         </label>
                                                     </div>
+                                                </div>
 
-                                                    {/* Disponibilité */}
-                                                    <div className="flex-1 relative">
-                                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f305')}</FitText></label>
-                                                        <div className="flex gap-4">
-                                                            <label className="flex items-center gap-2 cursor-pointer bg-white border-2 border-gray-200 p-3 rounded-xl hover:border-[#00BFA6] transition-colors flex-1 justify-center group h-[52px]">
-                                                                <input type="radio" name="availabilityMode" value="IMMEDIATE" checked={availabilityMode === 'IMMEDIATE'} onChange={() => { setAvailabilityMode('IMMEDIATE'); setIsCalendarOpen(false); }} className="accent-[#00BFA6] w-4 h-4" />
-                                                                <span className="text-gray-900 font-bold text-sm group-hover:text-[#00BFA6]">{t('f306')}</span>
-                                                            </label>
-                                                            <label className="flex items-center gap-2 cursor-pointer bg-white border-2 border-gray-200 p-3 rounded-xl hover:border-[#00BFA6] transition-colors flex-1 justify-center group h-[52px]" onClick={() => { if (availabilityMode === 'DATE') setIsCalendarOpen(!isCalendarOpen); }}>
-                                                                <input type="radio" name="availabilityMode" value="DATE" checked={availabilityMode === 'DATE'} onChange={() => { setAvailabilityMode('DATE'); setIsCalendarOpen(true); }} className="accent-[#00BFA6] w-4 h-4" />
-                                                                <span className="text-gray-900 font-bold text-sm group-hover:text-[#00BFA6]">
-                                                                    {availabilityMode === 'DATE' && availableDate ? format(new Date(availableDate), "dd MMM yyyy", { locale: fr }) : "Date précise"}
-                                                                </span>
-                                                            </label>
-                                                        </div>
-                                                        {errors.availableDate && <p className="text-red-500 text-sm mt-1">{errors.availableDate.message}</p>}
-
-                                                        {/* Calendar Popover */}
-                                                        {availabilityMode === 'DATE' && isCalendarOpen && (
-                                                            <div className="absolute end-0 top-full mt-2 z-[100] animate-fade-in">
-                                                                <div className="bg-white shadow-2xl rounded-xl p-4 border border-gray-200 relative">
-                                                                    <button type="button" onClick={() => setIsCalendarOpen(false)} className="absolute top-2 right-2 p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600 rounded-full transition-colors">
-                                                                        <X className="w-4 h-4" />
-                                                                    </button>
-                                                                    <div className="pt-2">
-                                                                        <InlineCalendar 
-                                                                            value={availableDate ? new Date(availableDate) : undefined}
-                                                                            onChange={(date) => {
-                                                                                setValue("availableDate", format(date, "yyyy-MM-dd"), { shouldValidate: true });
-                                                                                setIsCalendarOpen(false);
-                                                                            }}
-                                                                        />
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                    </div>
+                                                {/* Disponibilité */}
+                                                <div className="w-full md:max-w-md">
+                                                    <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f305')}</FitText></label>
+                                                    <AvailabilityPicker
+                                                        mode={availabilityMode}
+                                                        onModeChange={setAvailabilityMode}
+                                                        value={availableDate || undefined}
+                                                        onChange={(iso) => setValue("availableDate", iso, { shouldValidate: true })}
+                                                        open={isCalendarOpen}
+                                                        onOpenChange={setIsCalendarOpen}
+                                                        immediateLabel={t('f306')}
+                                                        preciseLabel={t('availabilityPreciseDate')}
+                                                    />
+                                                    {errors.availableDate && <p className="text-red-500 text-sm mt-1">{errors.availableDate.message}</p>}
                                                 </div>
 
                                                 {errors.depositMonths && <p className="text-red-500 text-sm mt-1">{errors.depositMonths.message}</p>}
@@ -9715,15 +9728,15 @@ function DepositPageComponent() {
                                                 <div className="grid grid-cols-3 sm:grid-cols-3 gap-3">
                                                     <label className="cursor-pointer">
                                                         <input type="radio" value="YES" {...register("acceptsBankCredit")} className="peer sr-only" />
-                                                        <div className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-center">{t('f018')}</div>
+                                                        <div className="min-w-0 w-full px-4 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-center"><FitText>{t('f018')}</FitText></div>
                                                     </label>
                                                     <label className="cursor-pointer">
                                                         <input type="radio" value="NO" {...register("acceptsBankCredit")} className="peer sr-only" />
-                                                        <div className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-center">{t('f019')}</div>
+                                                        <div className="min-w-0 w-full px-4 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-center"><FitText>{t('f019')}</FitText></div>
                                                     </label>
                                                     <label className="cursor-pointer">
                                                         <input type="radio" value="NO_PREFERENCE" {...register("acceptsBankCredit")} className="peer sr-only" />
-                                                        <div className="w-full px-4 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-center">{t('f325')}</div>
+                                                        <div className="min-w-0 w-full px-4 py-3 border-2 border-gray-200 rounded-xl font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white text-center"><FitText>{t('f325')}</FitText></div>
                                                     </label>
                                                 </div>
                                                 {errors.acceptsBankCredit && <p className="text-red-500 text-sm mt-1">{errors.acceptsBankCredit.message as any}</p>}
@@ -9740,8 +9753,8 @@ function DepositPageComponent() {
                                             {tGroup('LEGAL_DOCUMENTS_SALE', LEGAL_DOCUMENTS_SALE).map((d) => (
                                                 <label key={d.id} className="cursor-pointer">
                                                     <input type="checkbox" value={d.id} {...register("legalDocuments")} className="peer sr-only" />
-                                                    <div className="px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
-                                                        {d.label}
+                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
+                                                        <FitText>{d.label}</FitText>
                                                     </div>
                                                 </label>
                                             ))}
