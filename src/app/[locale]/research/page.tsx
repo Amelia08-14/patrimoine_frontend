@@ -1,5 +1,6 @@
 'use client';
 
+import { FitText } from "@/components/FitText";
 import { SelectMenu } from "@/components/ui/select-menu"
 import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
@@ -113,10 +114,10 @@ const CircleOption = ({ active, onClick, icon: Icon, label, size = 'md', color, 
           <Icon className={iconSize} />
         </div>
       </div>
-      <span className={cn('font-bold text-center max-w-[160px] transition-colors', size === 'sm' ? 'text-sm' : 'text-base md:text-lg', !lit && 'text-gray-500')} style={lit ? { color: hex } : undefined}>
-        {label}
+      <span className={cn('w-full min-w-0 font-bold text-center max-w-[240px] transition-colors', size === 'sm' ? 'text-sm' : 'text-base md:text-lg', !lit && 'text-gray-500')} style={lit ? { color: hex } : undefined}>
+        <FitText>{label}</FitText>
       </span>
-      {lockedBadge && <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">{lockedBadge}</span>}
+      {lockedBadge && <span className="min-w-0 max-w-full rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800"><FitText>{lockedBadge}</FitText></span>}
     </div>
   );
 };
@@ -129,7 +130,7 @@ const PillOption = ({ checked, onChange, label, icon: Icon, type = 'checkbox' }:
   <label className="cursor-pointer flex-1 min-w-[140px] block">
     <input type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
     <div className={cn(
-      'h-full min-h-[52px] flex items-center justify-center gap-2.5 px-4 py-3 border-2 rounded-xl bg-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#0094BD] peer-focus-visible:ring-offset-2',
+      'h-full min-h-[52px] min-w-0 flex items-center justify-center gap-2.5 px-4 py-3 border-2 rounded-xl bg-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#0094BD] peer-focus-visible:ring-offset-2',
       checked ? 'border-[#0094BD] bg-[#0094BD]/[0.06]' : 'border-gray-200 hover:border-[#0094BD]'
     )}>
       <span className={cn(
@@ -140,7 +141,7 @@ const PillOption = ({ checked, onChange, label, icon: Icon, type = 'checkbox' }:
         {checked && (type === 'radio' ? <span className="h-2 w-2 rounded-full bg-[#0094BD]" /> : <Check className="h-3 w-3 text-white" strokeWidth={3} />)}
       </span>
       {Icon && <Icon className={cn('h-4 w-4 shrink-0', checked ? 'text-[#0094BD]' : 'text-gray-400')} />}
-      <span className={cn('text-sm font-bold leading-snug text-center', checked ? 'text-[#0094BD]' : 'text-gray-900')}>{label}</span>
+      <span className={cn('min-w-0 text-sm font-bold leading-snug text-center', checked ? 'text-[#0094BD]' : 'text-gray-900')}><FitText>{label}</FitText></span>
     </div>
   </label>
 );
@@ -153,7 +154,7 @@ const ChoiceCard = ({ checked, onChange, label, type = 'radio', info }: { checke
   <label className="cursor-pointer flex-1 min-w-[140px] block">
     <input type={type} checked={checked} onChange={onChange} className="peer sr-only" />
     <div className={cn(
-      'h-full flex items-center justify-center gap-2 p-3 border-2 rounded-xl bg-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#0094BD] peer-focus-visible:ring-offset-2',
+      'h-full min-w-0 flex items-center justify-center gap-2 p-3 border-2 rounded-xl bg-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#0094BD] peer-focus-visible:ring-offset-2',
       checked ? 'border-[#0094BD] bg-[#0094BD]/[0.06]' : 'border-gray-200 hover:border-[#0094BD]'
     )}>
       <span className={cn(
@@ -163,7 +164,7 @@ const ChoiceCard = ({ checked, onChange, label, type = 'radio', info }: { checke
       )}>
         {checked && (type === 'radio' ? <span className="h-2 w-2 rounded-full bg-[#0094BD]" /> : <Check className="h-3 w-3 text-white" strokeWidth={3} />)}
       </span>
-      <span className={cn('text-sm font-bold text-center', checked ? 'text-[#0094BD]' : 'text-gray-900')}>{label}</span>
+      <span className={cn('min-w-0 text-sm font-bold text-center', checked ? 'text-[#0094BD]' : 'text-gray-900')}><FitText>{label}</FitText></span>
       {info && (
         <span className="relative group/info ms-1">
           <Info className="h-4 w-4 text-gray-400 hover:text-[#0094BD]" />
@@ -206,7 +207,7 @@ const IconTile = ({ checked, onChange, label, optionId, type = 'checkbox', size 
         checked ? 'border-[#0094BD] bg-[#0094BD]/[0.06] text-[#0094BD]' : 'border-gray-200 text-gray-700 hover:border-[#0094BD]'
       )}>
         <Icon className={cn(size === 'sm' ? 'h-5 w-5' : 'h-6 w-6', checked ? 'text-[#0094BD]' : 'text-gray-400 group-hover:text-gray-600')} />
-        <span className="text-xs font-bold text-center leading-tight">{label}</span>
+        <span className="w-full min-w-0 text-xs font-bold text-center leading-tight"><FitText>{label}</FitText></span>
       </div>
     </label>
   );

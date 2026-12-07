@@ -1,5 +1,6 @@
 "use client"
 
+import { FitText } from "@/components/FitText"
 import { useState, useEffect, useRef } from "react"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
@@ -301,7 +302,7 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
               <span className="hidden lg:contents">{selectedCatColor ? chip(selectedCatColor, SelectedCatIcon) : <Building2 className="h-4 w-4 text-gray-400 dark:text-white/40 shrink-0" />}</span>
               <span className="min-w-0 flex-1">
                 <span className="hidden lg:block text-[10px] text-gray-400 dark:text-white/40 font-bold uppercase tracking-wider leading-none mb-0.5 whitespace-nowrap truncate">{t("realEstateCategory")}</span>
-                <span className="block font-bold text-[13px] lg:text-sm text-gray-800 dark:text-white truncate">{filters.realEstateCategory ? selectedCategoryLabel : emptyValue(t("realEstateCategory"), t("all"))}</span>
+                <span className="block font-bold text-[13px] lg:text-sm text-gray-800 dark:text-white min-w-0 overflow-hidden"><FitText>{filters.realEstateCategory ? selectedCategoryLabel : emptyValue(t("realEstateCategory"), t("all"))}</FitText></span>
               </span>
               <ChevronDown className={`h-3.5 w-3.5 text-gray-400 dark:text-white/40 shrink-0 transition-transform ${openDropdown === "realEstateCategory" ? "rotate-180" : ""}`} />
             </button>
@@ -318,7 +319,7 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
                   className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-start transition-colors hover:bg-gray-50 dark:hover:bg-white/5 ${!filters.realEstateCategory ? "bg-gray-50 dark:bg-white/5" : ""}`}
                 >
                   <span className="h-7 w-7 shrink-0 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center"><LayoutGrid className="h-3.5 w-3.5 text-gray-500 dark:text-white/60" /></span>
-                  <span className="flex-1 truncate text-[13px] font-semibold text-gray-700 dark:text-white/80">{t("all")}</span>
+                  <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-700 dark:text-white/80"><FitText>{t("all")}</FitText></span>
                   {!filters.realEstateCategory && <Check className="h-3.5 w-3.5 text-gray-400" />}
                 </button>
                 {PUBLIC_CATEGORIES.map((cat) => {
@@ -343,7 +344,7 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
                       style={active ? { backgroundColor: `${color}12` } : undefined}
                     >
                       {chip(color, Icon)}
-                      <span className="flex-1 truncate text-[13px] font-semibold text-gray-800 dark:text-white/90" style={active ? { color } : undefined}>{catLabel(cat.id, cat.label)}</span>
+                      <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-800 dark:text-white/90" style={active ? { color } : undefined}><FitText>{catLabel(cat.id, cat.label)}</FitText></span>
                       {locked && <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{t("comingSoonBadge")}</span>}
                       {active && <Check className="h-3.5 w-3.5" style={{ color }} />}
                     </button>
@@ -364,8 +365,8 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
               <Home className="hidden lg:block h-4 w-4 text-gray-400 dark:text-white/40 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="hidden lg:block text-[10px] text-gray-400 dark:text-white/40 font-bold uppercase tracking-wider leading-none mb-0.5 whitespace-nowrap truncate">{t("propertyType")}</span>
-                <span className={`block font-bold text-[13px] lg:text-sm truncate ${!filters.realEstateCategory ? "text-gray-400 dark:text-white/30" : "text-gray-800 dark:text-white"}`}>
-                  {filters.propertyType ? selectedPropertyTypeLabel : emptyValue(t("propertyType"), t("all"))}
+                <span className={`block font-bold text-[13px] lg:text-sm min-w-0 overflow-hidden ${!filters.realEstateCategory ? "text-gray-400 dark:text-white/30" : "text-gray-800 dark:text-white"}`}>
+                  <FitText>{filters.propertyType ? selectedPropertyTypeLabel : emptyValue(t("propertyType"), t("all"))}</FitText>
                 </span>
               </span>
               <ChevronDown className={`h-3.5 w-3.5 text-gray-400 dark:text-white/40 shrink-0 transition-transform ${openDropdown === "propertyType" ? "rotate-180" : ""}`} />
@@ -388,7 +389,7 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
                       className={`w-full flex items-center gap-2.5 rounded-xl px-2 py-2 text-start transition-colors hover:bg-gray-50 dark:hover:bg-white/5 ${!filters.propertyType ? "bg-gray-50 dark:bg-white/5" : ""}`}
                     >
                       <span className="h-7 w-7 shrink-0 rounded-lg bg-gray-100 dark:bg-white/10 flex items-center justify-center"><LayoutGrid className="h-3.5 w-3.5 text-gray-500 dark:text-white/60" /></span>
-                      <span className="flex-1 truncate text-[13px] font-semibold text-gray-700 dark:text-white/80">{t("all")}</span>
+                      <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-700 dark:text-white/80"><FitText>{t("all")}</FitText></span>
                       {!filters.propertyType && <Check className="h-3.5 w-3.5 text-gray-400" />}
                     </button>
                     {filteredPropertyTypes.map((type) => {
@@ -407,7 +408,7 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
                           style={active ? { backgroundColor: `${color}12` } : undefined}
                         >
                           {chip(color, Icon)}
-                          <span className="flex-1 truncate text-[13px] font-semibold text-gray-800 dark:text-white/90" style={active ? { color } : undefined}>{ptLabel(type.id, type.label)}</span>
+                          <span className="flex-1 min-w-0 overflow-hidden text-[13px] font-semibold text-gray-800 dark:text-white/90" style={active ? { color } : undefined}><FitText>{ptLabel(type.id, type.label)}</FitText></span>
                           {active && <Check className="h-3.5 w-3.5" style={{ color }} />}
                         </button>
                       )
@@ -432,8 +433,8 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
               <MapPin className="hidden lg:block h-4 w-4 text-gray-400 dark:text-white/40 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="hidden lg:block text-[10px] text-gray-400 dark:text-white/40 font-bold uppercase tracking-wider leading-none mb-0.5 whitespace-nowrap truncate">{t("wilaya")}</span>
-                <span className="block font-bold text-[13px] lg:text-sm text-gray-800 dark:text-white truncate">
-                  {filters.wilaya ? `${filters.wilaya} - ${selectedWilayaName}` : emptyValue(t("wilaya"), t("allFeminine"))}
+                <span className="block font-bold text-[13px] lg:text-sm text-gray-800 dark:text-white min-w-0 overflow-hidden">
+                  <FitText>{filters.wilaya ? `${filters.wilaya} - ${selectedWilayaName}` : emptyValue(t("wilaya"), t("allFeminine"))}</FitText>
                 </span>
               </span>
               <ChevronDown className={`h-3.5 w-3.5 text-gray-400 dark:text-white/40 shrink-0 transition-transform ${openDropdown === "wilaya" ? "rotate-180" : ""}`} />
@@ -499,8 +500,8 @@ export function AnnounceFilter({ filters, onFilterChange, accentColor, transacti
               <MapPin className="hidden lg:block h-4 w-4 text-gray-400 dark:text-white/40 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="hidden lg:block text-[10px] text-gray-400 dark:text-white/40 font-bold uppercase tracking-wider leading-none mb-0.5 whitespace-nowrap truncate">{t("commune")}</span>
-                <span className={`block font-bold text-[13px] lg:text-sm truncate ${!filters.wilaya ? "text-gray-400 dark:text-white/30" : "text-gray-800 dark:text-white"}`}>
-                  {selectedCommuneName || emptyValue(t("commune"), t("allFeminine"))}
+                <span className={`block font-bold text-[13px] lg:text-sm min-w-0 overflow-hidden ${!filters.wilaya ? "text-gray-400 dark:text-white/30" : "text-gray-800 dark:text-white"}`}>
+                  <FitText>{selectedCommuneName || emptyValue(t("commune"), t("allFeminine"))}</FitText>
                 </span>
               </span>
               <ChevronDown className={`h-3.5 w-3.5 text-gray-400 dark:text-white/40 shrink-0 transition-transform ${openDropdown === "commune" ? "rotate-180" : ""}`} />
