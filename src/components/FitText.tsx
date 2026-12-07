@@ -4,11 +4,12 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Texte « dynamique » pour les colonnes étroites (formulaires en 3 colonnes sur mobile — retour client
- * du 08/11/2026) : sous `md` le texte reste sur UNE ligne et, s'il dépasse vraiment sa colonne (mesuré,
- * ResizeObserver), il défile jusqu'au bout puis revient — même animation que `ScrollingTitle`
- * (`animate-marquee-title`). Dès `md` il reprend un retour à la ligne normal (aucun débordement, donc
- * aucune animation). Accepte du JSX (ex. libellé + astérisque « obligatoire »).
+ * Texte « dynamique » des bulles, pastilles et libellés étroits : le texte reste toujours sur UNE
+ * ligne et, s'il dépasse vraiment sa place (mesuré, ResizeObserver), il défile jusqu'au bout puis
+ * revient — même animation que `ScrollingTitle` (`animate-marquee-title`). Retours client du
+ * 08/11/2026 (mobile) puis du 07/12/2026 (toutes tailles d'écran : plus de retour à la ligne).
+ * Accepte du JSX (ex. libellé + astérisque « obligatoire »). Le parent flex doit avoir `min-w-0`
+ * pour pouvoir rétrécir sous la largeur du texte.
  */
 export function FitText({ children, className }: { children: React.ReactNode; className?: string }) {
   const boxRef = useRef<HTMLSpanElement>(null);
@@ -37,7 +38,7 @@ export function FitText({ children, className }: { children: React.ReactNode; cl
     <span ref={boxRef} className={cn("block min-w-0 overflow-hidden", className)}>
       <span
         ref={innerRef}
-        className={cn("inline-block whitespace-nowrap md:whitespace-normal", distance !== 0 && "animate-marquee-title")}
+        className={cn("inline-block whitespace-nowrap", distance !== 0 && "animate-marquee-title")}
         style={distance !== 0 ? ({ "--scroll-distance": `${distance}px` } as React.CSSProperties) : undefined}
       >
         {children}
