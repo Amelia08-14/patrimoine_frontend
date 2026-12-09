@@ -829,7 +829,9 @@
     "standbyBadge": "Bientôt disponible",
     "detailCriteriaTitle": "Critères de la recherche",
     "burScopeGroupeeCommercial": "Appartement, Villa, Niveau de Villa commercial",
-    "alertSuccessPending": "Votre recherche a bien été envoyée. Elle sera visible dans les demandes en cours dès sa validation par notre équipe."
+    "alertSuccessPending": "Votre recherche a bien été envoyée. Elle sera visible dans les demandes en cours dès sa validation par notre équipe.",
+    "usEquipEtatTitle": "Équipement & État global",
+    "optAres": "Ares"
   },
   "ProfileHome": {
     "pendingBanner": "Compte en attente de validation.",

@@ -150,8 +150,16 @@ const legalDocs: Section = { title: ["R", "indLegalDocumentsTitle"], icon: FileC
 
 const terrainBase: Section = { title: ["R", "terSurfaceDimensionTitle"], icon: Ruler, base: "terrain", fields: [
   { k: "range", label: ["R", "terFacadesLabel"], min: "facadesMin", max: "facadesMax" },
+  { k: "opts", label: ["D", "f090"], path: "topographie", group: "TERRAIN_TOPOGRAPHIE" },
   { k: "yesno", label: ["D", "f091"], path: "viabilise" },
 ] }
+
+// État général + Garage + Stationnement extérieur — 4 fiches Bureaux (09/12/2026).
+const burEtatParkingFields: Field[] = [
+  { k: "opts", label: ["D", "f156"], path: "etatGeneralBien", group: "PROPERTY_STATES" },
+  { k: "num", label: ["D", "f157"], path: "garageMin" },
+  { k: "num", label: ["D", "f158"], path: "stationnementMin" },
+]
 
 function sectionsFor(a: any): Section[] {
   if (a?.residentiel) {
@@ -168,13 +176,26 @@ function sectionsFor(a: any): Section[] {
       { title: ["R", "burBlocAdminSectionTitle"], icon: Briefcase, base: "bureaux.blocAdministratif", fields: [
         { k: "range", label: ["R", "burSurfaceRange"], min: "minSurface", max: "maxSurface", unit: "m²" },
         { k: "range", label: ["R", "immeubleFloorsRange"], min: "floorMin", max: "floorMax" },
+        ...burEtatParkingFields,
         { k: "opts", label: ["R", "burSpaceTypeLabel"], path: "spaceTypes", group: "OFFICE_SPACE_TYPE_OPTIONS" },
         { k: "opts", label: ["R", "burEnergyLabel"], path: "energie", group: "OFFICE_ENERGY_OPTIONS" },
       ] },
+      // Rubriques reprises de la fiche annonce Bloc administratif (09/12/2026).
+      { title: ["D", "f166"], icon: Utensils, base: "bureaux.blocAdministratif", fields: [
+        { k: "opts", label: ["D", "f166"], path: "cuisine", group: "BLOC_CUISINE" },
+        { k: "yesno", label: ["D", "f168"], path: "logementFonction" },
+      ] },
+      { title: ["D", "f169"], icon: Zap, base: "bureaux.blocAdministratif", fields: [
+        { k: "opts", label: ["D", "f170"], path: "connexion", group: "BLOC_CONNEXION" },
+        { k: "opts", label: ["D", "f171"], path: "equipementServeur", group: "BLOC_EQUIPEMENT_SERVEUR" },
+      ] },
+      ...industrialEnergyFire("bureaux.blocAdministratif"),
     ])
     if (b.blocCommercial) return bureauxSpecificSections("bureaux.blocCommercial", [
       { title: ["R", "burBlocCommSectionTitle"], icon: Building2, base: "bureaux.blocCommercial", fields: [
         { k: "range", label: ["R", "burSurfaceRange"], min: "minSurface", max: "maxSurface", unit: "m²" },
+        { k: "range", label: ["R", "immeubleFloorsRange"], min: "floorMin", max: "floorMax" },
+        ...burEtatParkingFields,
         { k: "opts", label: ["R", "burEtatGeneralTitle"], path: "etatGeneral", group: "GENERAL_STATE_OPTIONS" },
         { k: "opts", label: ["R", "burZoneTypeTitle"], path: "zoneType", group: "ZONE_TYPE_OPTIONS" },
         { k: "opts", label: ["R", "burVisibiliteTitle"], path: "visibilite", group: "VISIBILITY_OPTIONS" },
@@ -185,6 +206,7 @@ function sectionsFor(a: any): Section[] {
         { k: "range", label: ["D", "f040"], min: "surfaceTerrainMin", max: "surfaceTerrainMax", unit: "m²" },
         { k: "range", label: ["D", "f138"], min: "surfaceBatieMin", max: "surfaceBatieMax", unit: "m²" },
         { k: "range", label: ["D", "f139"], min: "niveauxMin", max: "niveauxMax" },
+        ...burEtatParkingFields,
       ] },
       { title: ["D", "f140"], icon: Sparkles, base: "bureaux.showroom", fields: [
         { k: "opts", label: ["D", "f141"], path: "style", group: "SHOWROOM_STYLE" },
@@ -199,6 +221,7 @@ function sectionsFor(a: any): Section[] {
       { title: ["R", "burLocalCommSectionTitle"], icon: Store, base: "bureaux.localCommercial", fields: [
         { k: "range", label: ["R", "burSurfaceRange"], min: "minSurface", max: "maxSurface", unit: "m²" },
         { k: "range", label: ["R", "immeubleFloorsRange"], min: "floorMin", max: "floorMax" },
+        ...burEtatParkingFields,
         { k: "opts", label: ["R", "burStyleEtatTitle"], path: "styleEtat", group: "LOCAL_STYLE_ETAT_OPTIONS" },
         { k: "opts", label: ["R", "burLocalEnvironmentLabel"], path: "environnement", group: "LOCAL_ENVIRONMENT_OPTIONS" },
         { k: "text", label: ["R", "autrePrecisezLabel"], path: "environnementOther" },
@@ -224,6 +247,7 @@ function sectionsFor(a: any): Section[] {
         { k: "opts", label: ["R", "usNatureTitle"], path: "nature", group: "USINE_ACTIVITY_OPTIONS" },
         { k: "text", label: ["R", "usNatureOtherLabel"], path: "natureOther" },
         { k: "opts", label: ["R", "usEquipmentTitle"], path: "equipement", group: "USINE_EQUIPMENT_OPTIONS" },
+        { k: "opts", label: ["D", "f007"], path: "etatGlobal", group: "INDUSTRIAL_GLOBAL_STATES" },
         { k: "range", label: ["R", "usSurfaceTerrainLabel"], min: "surfaceTerrainMin", max: "surfaceTerrainMax", unit: "m²" },
         { k: "range", label: ["R", "usSurfaceBatieLabel"], min: "surfaceBatieMin", max: "surfaceBatieMax", unit: "m²" },
       ] },
@@ -237,6 +261,8 @@ function sectionsFor(a: any): Section[] {
         { k: "range", label: ["R", "cfCapaciteLabel"], min: "capaciteMin", max: "capaciteMax", unit: "m³" },
         { k: "opts", label: ["R", "cfTypeFroidTitle"], path: "typeFroid", group: "CF_TYPE_FROID_OPTIONS" },
         { k: "opts", label: ["R", "cfModeGestionTitle"], path: "modeGestion", group: "CF_MODE_GESTION_OPTIONS" },
+        { k: "opts", label: ["D", "f082"], path: "flexibilite", group: "CF_FLEXIBILITE" },
+        { k: "opts", label: ["D", "f083"], path: "dureeEngagement", group: "CF_DUREE_ENGAGEMENT" },
         { k: "opts", label: ["R", "cfStructureTitle"], path: "structureType", group: "CF_STRUCTURE_TYPES" },
       ] },
       { title: ["D", "f064"], icon: MapPin, base: "industriel.chambreFroide.configuration", fields: [

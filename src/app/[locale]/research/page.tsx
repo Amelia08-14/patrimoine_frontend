@@ -24,14 +24,14 @@ import {
   HOTELIER_EQUIPMENT_OPTIONS, ResearchBranchId,
   SITUATION_OPTIONS, ACHAT_INTERLOCUTOR_OPTIONS, REALISATION_STAGE_OPTIONS,
   AIRPORT_PROXIMITY_OPTIONS, CURRENCY_OPTIONS, FINANCING_OPTIONS,
-  OFFICE_SPACE_TYPE_OPTIONS, OFFICE_ENERGY_OPTIONS, GENERAL_STATE_OPTIONS, ZONE_TYPE_OPTIONS,
+  OFFICE_SPACE_TYPE_OPTIONS, ZONE_TYPE_OPTIONS,
   VISIBILITY_OPTIONS, LOCAL_STYLE_ETAT_OPTIONS, LOCAL_ENVIRONMENT_OPTIONS, LOCAL_USAGE_OPTIONS,
   ENVIRONMENT_OPTIONS,
   RESIDENTIEL_TYPE_IDS, VILLA_LEVEL_ENTRANCE_OPTIONS,
   RES_EXTERIOR_OPTIONS, RES_HEATING_OPTIONS, RES_AC_OPTIONS, RES_SECURITY_OPTIONS, RES_CONNECTIVITY_OPTIONS,
   RES_KITCHEN_TYPES, RES_KITCHEN_EQUIPMENT_OPTIONS,
   HANGAR_USAGE_OPTIONS, INDUSTRIAL_ZONE_OPTIONS, USINE_EQUIPMENT_OPTIONS, USINE_ACTIVITY_OPTIONS,
-  CF_ACTIVITY_OPTIONS, CF_TYPE_FROID_OPTIONS, CF_MODE_GESTION_OPTIONS,
+  CF_ACTIVITY_OPTIONS, CF_TYPE_FROID_OPTIONS,
   CF_STRUCTURE_TYPES, INDUSTRIAL_ACCESS_TRANSPORT, LEGAL_DOCUMENTS_SALE,
   INDUSTRIEL_LOCATION_INTERLOCUTOR_OPTIONS,
   HTL_PROFIL_GROUPE_OPTIONS, HTL_CLASSEMENT_OPTIONS, HTL_TYPE_ETABLISSEMENT_OPTIONS,
@@ -53,6 +53,8 @@ import {
   CF_ZONE_DECHARGEMENT, CF_TECHNIQUE_FROID, CF_MODE_DIFFUSION, TERRAIN_RACCORDEMENTS, TERRAIN_AGRICOLE_RESSOURCES_EAU,
   TERRAIN_AGRICOLE_EQUIPEMENT_HYDRAULIQUE, TERRAIN_AGRICOLE_ACCES, TERRAIN_AGRICOLE_ACCES_LOURDS, TERRAIN_AGRICOLE_CONSTRUCTIONS,
   TERRAIN_AGRICOLE_CLOTURE, TERRAIN_TOURISTIQUE_PAT, SHOWROOM_STYLE, SHOWROOM_STRUCTURE,
+  INDUSTRIAL_GLOBAL_STATES, CF_MODE_GESTION, CF_FLEXIBILITE, CF_DUREE_ENGAGEMENT, TERRAIN_TOPOGRAPHIE,
+  BLOC_CUISINE, BLOC_CONNEXION, BLOC_EQUIPEMENT_SERVEUR, PROPERTY_STATES,
 } from '@/data/industrialTerrainOptions';
 import { useLocalizedPlaceName } from '@/lib/typeLabels';
 
@@ -126,11 +128,13 @@ const CircleOption = ({ active, onClick, icon: Icon, label, size = 'md', color, 
 // les choix du formulaire (demande client du 06/11/2026 : « boutons pleine largeur, exactement comme
 // créer une annonce ») : s'étire pour remplir sa ligne (flex-1) ou sa cellule de grille, rond visible
 // pour un choix unique (`type="radio"`), case pour un choix multiple, libellé centré, sans ombre.
-const PillOption = ({ checked, onChange, label, icon: Icon, type = 'checkbox' }: { checked: boolean; onChange: () => void; label: string; icon?: any; type?: 'radio' | 'checkbox' }) => (
-  <label className="cursor-pointer flex-1 min-w-[140px] block">
+// `compact` (09/12/2026) : sans largeur minimale ni grand padding, pour tenir sur UNE ligne même sur
+// mobile (ex. Équipement / État global de l'Usine, 2 ou 3 choix côte à côte comme au dépôt).
+const PillOption = ({ checked, onChange, label, icon: Icon, type = 'checkbox', compact }: { checked: boolean; onChange: () => void; label: string; icon?: any; type?: 'radio' | 'checkbox'; compact?: boolean }) => (
+  <label className={cn('cursor-pointer flex-1 block min-w-0', !compact && 'min-w-[140px]')}>
     <input type="checkbox" checked={checked} onChange={onChange} className="peer sr-only" />
     <div className={cn(
-      'h-full min-h-[52px] min-w-0 flex items-center justify-center gap-2.5 px-4 py-3 border-2 rounded-xl bg-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#0094BD] peer-focus-visible:ring-offset-2',
+      'h-full min-h-[52px] min-w-0 flex items-center justify-center', compact ? 'gap-1.5 px-2 py-3' : 'gap-2.5 px-4 py-3', ' border-2 rounded-xl bg-white transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[#0094BD] peer-focus-visible:ring-offset-2',
       checked ? 'border-[#0094BD] bg-[#0094BD]/[0.06]' : 'border-gray-200 hover:border-[#0094BD]'
     )}>
       <span className={cn(
@@ -168,7 +172,7 @@ const ChoiceCard = ({ checked, onChange, label, type = 'radio', info }: { checke
       {info && (
         <span className="relative group/info ms-1">
           <Info className="h-4 w-4 text-gray-400 hover:text-[#0094BD]" />
-          <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover/info:opacity-100 transition-opacity pointer-events-none z-50 font-normal text-start">
+          <span className="absolute bottom-full end-0 mb-2 w-64 max-w-[80vw] p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl hidden group-hover/info:block pointer-events-none z-50 font-normal text-start">
             {info}
           </span>
         </span>
@@ -374,7 +378,19 @@ export default function ResearchPage() {
 
     minSurface: z.coerce.number().optional(),
     maxSurface: z.coerce.number().optional(),
-    surfaceUnit: z.enum(['M2', 'HA']).optional(),
+    surfaceUnit: z.enum(['M2', 'ARE', 'HA']).optional(),
+    // Bureaux & Commerces (Bloc administratif / Bloc commercial / Local commercial / Showroom) —
+    // État général + Garage + Stationnement extérieur, comme la fiche annonce (09/12/2026).
+    burEtatGeneral: z.string().optional(),
+    burGarageMin: z.coerce.number().optional(),
+    burStationnementMin: z.coerce.number().optional(),
+    // Bloc administratif : rubriques reprises de la fiche annonce après « Type d'espace ».
+    baCuisine: z.array(z.string()).optional(),
+    baLogementFonction: z.enum(['OUI', 'NON']).optional(),
+    baConnexion: z.array(z.string()).optional(),
+    baEquipementServeur: z.array(z.string()).optional(),
+    // Terrains : topographie (comme la fiche annonce), dans les caractéristiques physiques.
+    terTopographie: z.array(z.string()).optional(),
     nbPieces: z.coerce.number().optional(),
     nbRooms: z.coerce.number().optional(),
 
@@ -402,6 +418,7 @@ export default function ResearchPage() {
     usNature: z.array(z.string()).optional(),
     usNatureOther: z.string().optional(),
     usEquipement: z.array(z.string()).optional(),
+    usEtatGlobal: z.array(z.string()).optional(),
     usSurfaceTerrainMin: z.coerce.number().optional(),
     usSurfaceTerrainMax: z.coerce.number().optional(),
     usSurfaceBatieMin: z.coerce.number().optional(),
@@ -416,6 +433,8 @@ export default function ResearchPage() {
     cfCapaciteMax: z.coerce.number().optional(),
     cfTypeFroidChoices: z.array(z.string()).optional(),
     cfModeGestionChoices: z.array(z.string()).optional(),
+    cfFlexibilite: z.array(z.string()).optional(),
+    cfDureeEngagement: z.array(z.string()).optional(),
     cfStructureType: z.enum(['CELLULE_UNIQUE', 'COMPLEXE_FRIGORIFIQUE']).optional(),
 
     // Cadre & commodités clonés des fiches annonce Industriel (/deposit, 25/10/2026) — `ind*` est
@@ -736,12 +755,17 @@ export default function ResearchPage() {
       hgAccesTransport: [],
       usNature: [],
       usEquipement: [],
+      usEtatGlobal: [],
       usZone: [],
       usEnergie: [],
       usAccesTransport: [],
       cfActivite: [],
       cfTypeFroidChoices: [],
       cfModeGestionChoices: [],
+      cfFlexibilite: [],
+      cfDureeEngagement: [],
+      baCuisine: [], baConnexion: [], baEquipementServeur: [],
+      terTopographie: [],
       indLegalDocuments: [],
       indSocialLocales: [], indHebergement: [], indSecurity: [], indGas: [], indWaterSources: [], indSanitation: [],
       indFireNetwork: [], indFireEquipment: [],
@@ -1000,6 +1024,26 @@ export default function ResearchPage() {
         kitchen: { type: data.resKitchenType, equipment: data.resKitchenEquipment || [] },
         energy: { water: data.resWaterCounter, elec: data.resElecCounter, gas: data.resGasCounter },
       };
+      // Énergie & Fluides / Sécurité incendie — rubriques de la fiche annonce, partagées par les fiches
+      // Industriel (Hangar, Usine) et, depuis le 09/12/2026, Bloc administratif.
+      const indEnergy = {
+        kvaMin: data.indKvaMin,
+        forceMotrice: !!data.indForceMotrice,
+        gas: data.indGas || [],
+        waterSources: data.indWaterSources || [],
+        sanitation: data.indSanitation || [],
+      };
+      const indFire = {
+        network: data.indFireNetwork || [],
+        equipment: data.indFireEquipment || [],
+        waterReserveMin: (data.indFireEquipment || []).includes('BACHE_EAU') ? data.indFireWaterReserveMin : undefined,
+      };
+      // État général + Garage + Stationnement extérieur — communs aux 4 fiches Bureaux (09/12/2026).
+      const burEtatParking = {
+        etatGeneralBien: data.burEtatGeneral || undefined,
+        garageMin: data.burGarageMin,
+        stationnementMin: data.burStationnementMin,
+      };
       switch (data.branch) {
         case 'RESIDENTIEL':
           amenities.residentiel = { outdoorSpaces: data.outdoorSpaces, proximity: data.proximity, searchScope: data.searchScope || 'GROUPEE' };
@@ -1073,18 +1117,6 @@ export default function ResearchPage() {
               hebergement: data.indHebergement || [],
               security: data.indSecurity || [],
             };
-            const indEnergy = {
-              kvaMin: data.indKvaMin,
-              forceMotrice: !!data.indForceMotrice,
-              gas: data.indGas || [],
-              waterSources: data.indWaterSources || [],
-              sanitation: data.indSanitation || [],
-            };
-            const indFire = {
-              network: data.indFireNetwork || [],
-              equipment: data.indFireEquipment || [],
-              waterReserveMin: (data.indFireEquipment || []).includes('BACHE_EAU') ? data.indFireWaterReserveMin : undefined,
-            };
             // Documents attendus pour la vente — communs aux 3 fiches, seulement en Achat.
             if (data.transaction === TransactionType.SALE) {
               amenities.industriel.legalDocuments = data.indLegalDocuments || [];
@@ -1094,6 +1126,7 @@ export default function ResearchPage() {
                 nature: data.usNature || [],
                 natureOther: data.usNatureOther,
                 equipement: data.usEquipement || [],
+                etatGlobal: data.usEtatGlobal || [],
                 surfaceTerrainMin: data.usSurfaceTerrainMin,
                 surfaceTerrainMax: data.usSurfaceTerrainMax,
                 surfaceBatieMin: data.usSurfaceBatieMin,
@@ -1113,6 +1146,9 @@ export default function ResearchPage() {
                 capaciteMax: data.cfCapaciteMax,
                 typeFroid: data.cfTypeFroidChoices || [],
                 modeGestion: data.cfModeGestionChoices || [],
+                // Flexibilité / durée d'engagement : seulement en location, comme au dépôt.
+                flexibilite: data.transaction === TransactionType.RENTAL ? (data.cfFlexibilite || []) : [],
+                dureeEngagement: data.transaction === TransactionType.RENTAL ? (data.cfDureeEngagement || []) : [],
                 structureType: data.cfStructureType,
                 annexes: indAnnexes,
                 configuration: {
@@ -1204,6 +1240,9 @@ export default function ResearchPage() {
             amenities.bureaux.blocCommercial = {
               minSurface: data.minSurface,
               maxSurface: data.maxSurface,
+              floorMin: data.floorMin,
+              floorMax: data.floorMax,
+              ...burEtatParking,
               etatGeneral: data.bcEtatGeneral || [],
               zoneType: data.bcZoneType || [],
               visibilite: data.bcVisibilite || [],
@@ -1219,6 +1258,7 @@ export default function ResearchPage() {
               surfaceBatieMax: data.srSurfaceBatieMax,
               niveauxMin: data.srNiveauxMin,
               niveauxMax: data.srNiveauxMax,
+              ...burEtatParking,
               style: data.srStyle || [],
               structure: data.srStructure || [],
               structureOther: (data.srStructure || []).includes('AUTRE') ? data.srStructureOther : undefined,
@@ -1233,6 +1273,7 @@ export default function ResearchPage() {
               maxSurface: data.maxSurface,
               floorMin: data.floorMin,
               floorMax: data.floorMax,
+              ...burEtatParking,
               styleEtat: data.lcStyleEtat || [],
               environnement: data.lcEnvironnement || [],
               environnementOther: (data.lcEnvironnement || []).includes('AUTRE') ? data.lcEnvironnementOther : undefined,
@@ -1249,21 +1290,31 @@ export default function ResearchPage() {
               floorMin: data.floorMin,
               floorMax: data.floorMax,
               budgetUnit: data.budgetUnit,
+              ...burEtatParking,
               spaceTypes: data.baSpaceTypes || [],
-              energie: data.baEnergie || [],
               cityIds: data.cityIds || [],
-              environment: data.environment,
-              // Pas de compteurs eau/élec/gaz sur cette fiche (elle a sa section "Énergie et fluide").
-              equipments: { ...resEquipments, energy: undefined },
+              // Après « Type d'espace » : mêmes rubriques que la fiche annonce Bloc administratif
+              // (09/12/2026) — Extérieurs & Commodités, Cuisine, Logement de fonction, Connectivité &
+              // Réseau, Énergie & Fluides, Sécurité incendie.
+              equipments: { exterior: data.resExterior || [], security: data.resSecurity || [], connectivity: data.resConnectivity || [] },
+              cuisine: data.baCuisine || [],
+              logementFonction: data.baLogementFonction,
+              connexion: data.baConnexion || [],
+              equipementServeur: data.baEquipementServeur || [],
+              energy: indEnergy,
+              fire: indFire,
             };
           }
           break;
         case 'TERRAIN_FONCIER':
           amenities.terrain = {
-            searchScope: data.terrainSearchScope || 'AGRICOLE', surfaceUnit: data.surfaceUnit, facadesMin: data.facadesMin, facadesMax: data.facadesMax,
+            searchScope: data.terrainSearchScope || 'AGRICOLE',
+            // Terrain résidentiel : m² seulement (pas de sélecteur d'unité sur cette fiche).
+            surfaceUnit: data.terrainSearchScope === 'RESIDENTIEL' ? 'M2' : data.surfaceUnit, facadesMin: data.facadesMin, facadesMax: data.facadesMax,
             // Viabilisation clonée de la fiche annonce (toutes les fiches Terrain) ; raccordements à
             // proximité seulement pour Industriel / Résidentiel non viabilisé, comme au dépôt.
             viabilise: data.terViabilise,
+            topographie: data.terTopographie || [],
           };
           const terRaccordements = data.terViabilise === 'NON' ? (data.terRaccordements || []) : [];
           if (data.terrainSearchScope === 'INDUSTRIEL') {
@@ -1484,14 +1535,13 @@ export default function ResearchPage() {
     return (
       <div className="flex items-center gap-1.5 flex-wrap" dir="ltr">
         <span className="text-sm font-bold text-gray-700 shrink-0">{fromLabel}</span>
+        {/* Unité une seule fois par plage (retour client du 09/12/2026) : préfixe sur « De », suffixe sur « À ». */}
         <div className="flex items-center rounded-xl border-2 border-gray-300 bg-gray-50 overflow-hidden shrink-0">
           {unitPosition === 'prefix' && chip}
           <input type="number" inputMode="numeric" {...register(minField)} className={cn(width, 'h-11 px-2 text-center font-bold text-gray-900 bg-white outline-none focus:ring-2 focus:ring-[#0094BD]')} />
-          {unitPosition === 'suffix' && chip}
         </div>
         <span className="text-sm font-bold text-gray-700 shrink-0">{toLabel}</span>
         <div className="flex items-center rounded-xl border-2 border-gray-300 bg-gray-50 overflow-hidden shrink-0">
-          {unitPosition === 'prefix' && chip}
           <input type="number" inputMode="numeric" {...register(maxField)} className={cn(width, 'h-11 px-2 text-center font-bold text-gray-900 bg-white outline-none focus:ring-2 focus:ring-[#0094BD]')} />
           {unitPosition === 'suffix' && chip}
         </div>
@@ -1625,7 +1675,7 @@ export default function ResearchPage() {
           placeholder={opts?.placeholderMin}
           className="flex-1 min-w-[3.5rem] p-2 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0094BD] focus:border-[#0094BD] outline-none transition-all font-medium text-gray-900 text-base text-center"
         />
-        {opts?.unit && opts.unitPosition === 'suffix' && <span className="font-bold text-gray-500 text-xs shrink-0">{opts.unit}</span>}
+        {/* Unité une seule fois par plage (retour client du 09/12/2026) : seulement après « À ». */}
         <span className="text-xs font-bold text-gray-400 shrink-0">{t('resLocTypologyTo')}</span>
         <input
           type="number" inputMode="numeric" {...register(maxField)}
@@ -2035,38 +2085,109 @@ export default function ResearchPage() {
   // Commercial" (même concept que Résidentiel — choix de fiche puis critères + localisation +
   // interlocuteur + commentaire). Pour le moment, même fiche en Location et en Achat. ---
 
+  // --- Bureaux & Commerces (Bloc administratif, Bloc commercial, Local commercial, Showroom) — retour
+  // client du 09/12/2026 : la rubrique surface / étages / budget reçoit, comme la fiche annonce, une
+  // ligne « État général · Garage (places) · Stationnement extérieur (places) ». ---
+  const renderBurEtatParkingRow = () => (
+    <div className="grid grid-cols-3 gap-3 md:gap-5 items-end">
+      <div className="min-w-0">
+        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-2"><FitText>{tDep('f156')}</FitText></label>
+        <SelectMenu {...register('burEtatGeneral')} className="w-full p-2 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0094BD] outline-none font-medium text-gray-900 text-base">
+          <option value="">{tDep('f042')}</option>
+          {PROPERTY_STATES.filter((st) => st.id !== 'A_DEMOLIR' && (watch('transaction') === TransactionType.SALE || !['SUR_PLAN', 'EN_COURS_REALISATION'].includes(st.id))).map((st) => (
+            <option key={st.id} value={st.id}>{depOpt('PROPERTY_STATES', st)}</option>
+          ))}
+        </SelectMenu>
+      </div>
+      <div className="min-w-0">
+        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-2"><FitText>{tDep('f157')}</FitText></label>
+        <input type="number" min="0" inputMode="numeric" {...register('burGarageMin')} onKeyDown={(e) => ['-', 'e', 'E', '+'].includes(e.key) && e.preventDefault()} placeholder={tDep('f360')} className="w-full p-2 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0094BD] focus:border-[#0094BD] outline-none transition-all font-medium text-gray-900 text-base text-center" />
+      </div>
+      <div className="min-w-0">
+        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-2"><FitText>{tDep('f158')}</FitText></label>
+        <input type="number" min="0" inputMode="numeric" {...register('burStationnementMin')} onKeyDown={(e) => ['-', 'e', 'E', '+'].includes(e.key) && e.preventDefault()} placeholder={tDep('f359')} className="w-full p-2 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#0094BD] focus:border-[#0094BD] outline-none transition-all font-medium text-gray-900 text-base text-center" />
+      </div>
+    </div>
+  );
+
+  // Surface / Nombre d'étages, puis Budget / Date, puis État général / Garage / Stationnement — même
+  // rubrique pour Bloc administratif, Bloc commercial et Local commercial (le Showroom garde ses
+  // superficies propres, comme la fiche annonce Showroom).
+  const renderBurSurfaceSection = (icon: any) => (
+    <Section title={t('burBlocAdminSectionTitle')} icon={icon}>
+      <div className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {renderBoxedRange(t('burSurfaceRange'), 'minSurface', 'maxSurface', { unit: 'm²', unitPosition: 'suffix', placeholderMin: t('exVal', { v: '100' }), placeholderMax: t('exVal', { v: '500' }) })}
+          {renderBoxedRange(t('immeubleFloorsRange'), 'floorMin', 'floorMax', { placeholderMin: t('exVal', { v: '0' }), placeholderMax: t('exVal', { v: '4' }) })}
+        </div>
+        {renderIndustrielBudgetDateRow()}
+        {renderBurEtatParkingRow()}
+      </div>
+    </Section>
+  );
+
   const renderBlocAdministratifCriteria = () => (
     <>
-      <Section title={t('burBlocAdminSectionTitle')} icon={Briefcase}>
-        <div className="space-y-3">
-          <div className="flex flex-wrap justify-between gap-x-6 gap-y-4">
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-1.5">{t('burSurfaceRange')}</label>
-              {renderRangeRow('minSurface', 'maxSurface', { unit: 'm²', unitPosition: 'suffix', width: 'w-20' })}
-            </div>
-            <div>
-              <label className="block text-sm font-bold text-gray-900 mb-1.5">{t('immeubleFloorsRange')}</label>
-              {renderRangeRow('floorMin', 'floorMax', { width: 'w-20' })}
-            </div>
-          </div>
-          <div>
-            <label className="block text-sm font-bold text-gray-900 mb-1.5">{t('resLocBudgetRangeTitle')}</label>
-            {renderBudgetInputs()}
-          </div>
-        </div>
-      </Section>
+      {renderBurSurfaceSection(Briefcase)}
 
       <Section title={t('burSpaceTypeTitle')} icon={Home}>
         <OptionGroup label={t('burSpaceTypeLabel')} options={OFFICE_SPACE_TYPE_OPTIONS} field="baSpaceTypes" watch={watch} toggle={toggleArrayValue} translateNs="OFFICE_SPACE_TYPE_OPTIONS" />
       </Section>
 
-      <Section title={t('burEnergyTitle')} icon={Zap}>
-        <OptionGroup label={t('burEnergyLabel')} options={OFFICE_ENERGY_OPTIONS} field="baEnergie" watch={watch} toggle={toggleArrayValue} tiles translateNs="OFFICE_ENERGY_OPTIONS" />
+      {/* Après « Type d'espace » et jusqu'à la fin : mêmes rubriques, même ordre que la fiche annonce
+          Bloc administratif (retour client du 09/12/2026). */}
+      <Section title={tDep('f163')} icon={Trees}>
+        <div>
+          <label className="block text-sm font-bold text-gray-900 mb-3">{tDep('f164')}</label>
+          <div className="grid grid-cols-3 md:grid-cols-6 gap-3">
+            {RES_EXTERIOR_OPTIONS.filter((opt) => opt.id !== 'barbecue').map((opt) => (
+              <IconTile key={opt.id} optionId={opt.id} checked={(watch('resExterior') || []).includes(opt.id)} label={optLabel('RES_EXTERIOR_OPTIONS', opt)} onChange={() => toggleArrayValue('resExterior', opt.id)} />
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-8 border-t border-gray-100 pt-6">
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-3">{tDep('f023')}</label>
+            <div className="grid grid-cols-3 gap-3">
+              {RES_SECURITY_OPTIONS.map((opt) => (
+                <IconTile key={opt.id} optionId={opt.id} checked={(watch('resSecurity') || []).includes(opt.id)} label={optLabel('RES_SECURITY_OPTIONS', opt)} onChange={() => toggleArrayValue('resSecurity', opt.id)} />
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-bold text-gray-900 mb-3">{tDep('f165')}</label>
+            <div className="grid grid-cols-3 gap-3">
+              {RES_CONNECTIVITY_OPTIONS.map((opt) => (
+                <IconTile key={opt.id} optionId={opt.id} checked={(watch('resConnectivity') || []).includes(opt.id)} label={optLabel('RES_CONNECTIVITY_OPTIONS', opt)} onChange={() => toggleArrayValue('resConnectivity', opt.id)} />
+              ))}
+            </div>
+          </div>
+        </div>
       </Section>
 
-      {renderLocalisationSection()}
-      {renderEnvironmentSection()}
-      {renderResidentielEquipmentsSection({ withEnergy: false })}
+      <Section title={tDep('f166')} icon={Utensils}>
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          {BLOC_CUISINE.map((opt) => (
+            <PillOption compact key={opt.id} checked={(watch('baCuisine') || []).includes(opt.id)} label={depOpt('BLOC_CUISINE', opt)} onChange={() => toggleArrayValue('baCuisine', opt.id)} />
+          ))}
+        </div>
+      </Section>
+
+      <Section title={tDep('f167')} icon={Home}>
+        {depCard(tDep('f168'), renderCheckList([{ id: 'OUI', label: tDep('f018') }, { id: 'NON', label: tDep('f019') }], 'baLogementFonction', 'radio', 'flex gap-6'))}
+      </Section>
+
+      <Section title={tDep('f169')} icon={Wifi}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {depCard(tDep('f170'), renderCheckList(depItems('BLOC_CONNEXION', BLOC_CONNEXION), 'baConnexion'))}
+          {depCard(tDep('f171'), renderCheckList(depItems('BLOC_EQUIPEMENT_SERVEUR', BLOC_EQUIPEMENT_SERVEUR), 'baEquipementServeur'))}
+        </div>
+      </Section>
+
+      {renderIndustrielEnergySection()}
+      {renderIndustrielFireSection()}
+
+      {renderLocalisationSection({ hideDate: true })}
       {renderSharedInterlocutorSection()}
       {renderCommentSection()}
     </>
@@ -2074,20 +2195,8 @@ export default function ResearchPage() {
 
   const renderBlocCommercialCriteria = () => (
     <>
-      <Section title={t('burBlocCommSectionTitle')} icon={Building2}>
-        <div>
-          <label className="block text-sm font-bold text-gray-900 mb-1.5">{t('burSurfaceRange')}</label>
-          {renderRangeRow('minSurface', 'maxSurface', { unit: 'm²', unitPosition: 'suffix', width: 'w-20' })}
-        </div>
-      </Section>
-
-      <Section title={t('burEtatGeneralTitle')} icon={Sparkles}>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
-          {GENERAL_STATE_OPTIONS.map((opt) => (
-            <PillOption key={opt.id} checked={(watch('bcEtatGeneral') || []).includes(opt.id)} label={optLabel('GENERAL_STATE_OPTIONS', opt)} onChange={() => toggleArrayValue('bcEtatGeneral', opt.id)} />
-          ))}
-        </div>
-      </Section>
+      {/* L'ancienne rubrique « État général » est désormais dans la première rubrique (09/12/2026). */}
+      {renderBurSurfaceSection(Building2)}
 
       <Section title={t('burZoneTypeTitle')} icon={Compass}>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
@@ -2105,7 +2214,7 @@ export default function ResearchPage() {
         </div>
       </Section>
 
-      {renderLocalisationSection()}
+      {renderLocalisationSection({ hideDate: true })}
       {renderEnvironmentSection()}
       {renderResidentielEquipmentsSection()}
       {renderSharedInterlocutorSection()}
@@ -2115,18 +2224,7 @@ export default function ResearchPage() {
 
   const renderLocalCommercialCriteria = () => (
     <>
-      <Section title={t('burLocalCommSectionTitle')} icon={Store}>
-        <div className="flex flex-wrap justify-between gap-x-6 gap-y-4">
-          <div>
-            <label className="block text-sm font-bold text-gray-900 mb-1.5">{t('burSurfaceRange')}</label>
-            {renderRangeRow('minSurface', 'maxSurface', { unit: 'm²', unitPosition: 'suffix', width: 'w-20' })}
-          </div>
-          <div>
-            <label className="block text-sm font-bold text-gray-900 mb-1.5">{t('immeubleFloorsRange')}</label>
-            {renderRangeRow('floorMin', 'floorMax', { width: 'w-20' })}
-          </div>
-        </div>
-      </Section>
+      {renderBurSurfaceSection(Store)}
 
       <Section title={t('burStyleEtatTitle')} icon={Sparkles}>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
@@ -2160,7 +2258,7 @@ export default function ResearchPage() {
         </div>
       </Section>
 
-      {renderLocalisationSection()}
+      {renderLocalisationSection({ hideDate: true })}
       {renderEnvironmentSection()}
       {renderResidentielEquipmentsSection()}
       {renderSharedInterlocutorSection()}
@@ -2181,6 +2279,7 @@ export default function ResearchPage() {
             {renderBoxedRange(tDep('f139'), 'srNiveauxMin', 'srNiveauxMax', { placeholderMin: t('exVal', { v: '1' }), placeholderMax: t('exVal', { v: '2' }) })}
           </div>
           {renderIndustrielBudgetDateRow()}
+          {renderBurEtatParkingRow()}
         </div>
       </Section>
 
@@ -2201,7 +2300,7 @@ export default function ResearchPage() {
         {renderYesNo(tDep('f144'), 'srVisibiliteAutoroute', t('optYes'), t('optNo'))}
       </Section>
 
-      {renderLocalisationSection()}
+      {renderLocalisationSection({ hideDate: true })}
       {renderEnvironmentSection()}
       {renderResidentielEquipmentsSection()}
       {renderSharedInterlocutorSection()}
@@ -2464,13 +2563,40 @@ export default function ResearchPage() {
 
   // Modalités — Chambre froide (mode de gestion, dernière section comme sur la fiche annonce ; titre de
   // la recherche, le « Modalités de location » du dépôt serait faux pour une recherche en achat).
-  const renderCfModalitesSection = () => (
-    <Section title={t('cfModeGestionTitle')} icon={Users}>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        {depCard(tDep('f081'), renderCheckList(resItems('CF_MODE_GESTION_OPTIONS', CF_MODE_GESTION_OPTIONS), 'cfModeGestionChoices'))}
-      </div>
-    </Section>
+  // 09/12/2026 : reprend la rubrique « Modalités de location & Flexibilité » de la fiche annonce (mode de
+  // gestion et flexibilité avec leur description, durée d'engagement). En Achat, seul le mode de gestion
+  // a un sens : la rubrique garde alors son titre « Mode de gestion ».
+  const renderDescCheckList = (group: string, items: readonly { id: string; label: string }[], field: 'cfModeGestionChoices' | 'cfFlexibilite') => (
+    <div className="space-y-3">
+      {items.map((x) => (
+        <label key={x.id} className="flex items-start gap-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={((watch(field) as string[] | undefined) || []).includes(x.id)}
+            onChange={() => toggleArrayValue(field, x.id)}
+            className="accent-[#0094BD] w-4 h-4 mt-1 shrink-0"
+          />
+          <div>
+            <div className="font-bold text-gray-900 text-sm">{depOpt(group, x)}</div>
+            {tDepOpt.has(`${group}.${x.id}.description`) && <div className="text-xs text-gray-500 mt-0.5">{tDepOpt(`${group}.${x.id}.description`)}</div>}
+          </div>
+        </label>
+      ))}
+    </div>
   );
+
+  const renderCfModalitesSection = () => {
+    const isRental = watch('transaction') !== TransactionType.SALE;
+    return (
+      <Section title={isRental ? tDep('f080') : t('cfModeGestionTitle')} icon={Key}>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {depCard(tDep('f081'), renderDescCheckList('CF_MODE_GESTION', CF_MODE_GESTION, 'cfModeGestionChoices'))}
+          {isRental && depCard(tDep('f082'), renderDescCheckList('CF_FLEXIBILITE', CF_FLEXIBILITE, 'cfFlexibilite'))}
+          {isRental && depCard(tDep('f083'), renderCheckList(depItems('CF_DUREE_ENGAGEMENT', CF_DUREE_ENGAGEMENT), 'cfDureeEngagement'))}
+        </div>
+      </Section>
+    );
+  };
 
 
   const renderHangarLocationCriteria = () => (
@@ -2527,11 +2653,26 @@ export default function ResearchPage() {
           </div>
         </Section>
 
-        <Section title={t('usEquipmentTitle')} icon={Wrench}>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {USINE_EQUIPMENT_OPTIONS.map((opt) => (
-              <IconTile key={opt.id} optionId={opt.id} checked={(watch('usEquipement') || []).includes(opt.id)} label={optLabel('USINE_EQUIPMENT_OPTIONS', opt)} onChange={() => toggleArrayValue('usEquipement', opt.id)} />
-            ))}
+        {/* Équipement + État global (retour client du 09/12/2026) : comme la rubrique « État & Type de
+            location » de la fiche annonce Usine — chaque groupe sur UNE ligne, libellés qui défilent. */}
+        <Section title={t('usEquipEtatTitle')} icon={Wrench}>
+          <div className="space-y-5">
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-3">{t('usEquipmentTitle')}</label>
+              <div className="grid grid-cols-2 gap-2 sm:gap-3">
+                {USINE_EQUIPMENT_OPTIONS.map((opt) => (
+                  <PillOption compact key={opt.id} checked={(watch('usEquipement') || []).includes(opt.id)} label={optLabel('USINE_EQUIPMENT_OPTIONS', opt)} onChange={() => toggleArrayValue('usEquipement', opt.id)} />
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-bold text-gray-900 mb-3">{tDep('f007')}</label>
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                {INDUSTRIAL_GLOBAL_STATES.map((opt) => (
+                  <PillOption compact key={opt.id} checked={(watch('usEtatGlobal') || []).includes(opt.id)} label={depOpt('INDUSTRIAL_GLOBAL_STATES', opt)} onChange={() => toggleArrayValue('usEtatGlobal', opt.id)} />
+                ))}
+              </div>
+            </div>
           </div>
         </Section>
 
@@ -2903,6 +3044,7 @@ export default function ResearchPage() {
           className="h-[42px] shrink-0 px-2 border-2 border-gray-300 rounded-xl bg-gray-100 font-bold text-xs text-gray-700 outline-none cursor-pointer"
         >
           <option value="M2">m²</option>
+          <option value="ARE">{t('optAres')}</option>
           <option value="HA">{t('optHectares')}</option>
         </SelectMenu>
       </div>
@@ -2919,7 +3061,7 @@ export default function ResearchPage() {
   // viabilisé, uniquement pour Terrain Industriel / Résidentiel comme au dépôt.
   const renderTerrainViabilisationCard = (withRaccordements: boolean) => depCard(tDep('f091'), (
     <>
-      {renderCheckList([{ id: 'OUI', label: tDep('f092') }, { id: 'NON', label: tDep('f093') }], 'terViabilise', 'radio', 'flex gap-6 flex-wrap')}
+      {renderCheckList([{ id: 'OUI', label: tDep('f092') }, { id: 'NON', label: tDep('f093') }], 'terViabilise', 'radio')}
       {withRaccordements && watch('terViabilise') === 'NON' && (
         <div className="mt-4">
           <div className="text-sm font-bold text-gray-700 mb-2">{tDep('f097')}</div>
@@ -2934,20 +3076,36 @@ export default function ResearchPage() {
     <input type="text" {...register(field)} className="mt-3 w-full p-2 border-2 border-gray-200 rounded-lg bg-white focus:ring-2 focus:ring-[#0094BD] text-sm font-medium" placeholder={t('autrePrecisezPlaceholder')} />
   );
 
-  const renderTerrainAgricoleCriteria = () => (
-    <>
+  // Caractéristiques Physiques communes aux 4 fiches Terrain (retour client du 09/12/2026) : surface
+  // (+ unité m² / are / hectare sauf Résidentiel), [altitude], façades ; puis Budget / Date remontés ici ;
+  // puis les cartes de la fiche annonce : Topographie, [Statut de la zone], Viabilisation.
+  const renderTerrainPhysiquesSection = (kind: 'AGRICOLE' | 'INDUSTRIEL' | 'RESIDENTIEL' | 'TOURISTIQUE') => {
+    const withZone = kind === 'INDUSTRIEL' || kind === 'RESIDENTIEL';
+    return (
       <Section title={tDep('f084')} icon={Ruler}>
         <div className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-            {renderTerSurfaceWithUnit()}
-            {renderBoxedRange(t('terAltitudeLabel'), 'terAgriAltitudeMin', 'terAgriAltitudeMax', { unit: 'm', unitPosition: 'suffix', placeholderMin: t('exVal', { v: '100' }), placeholderMax: t('exVal', { v: '500' }) })}
+          <div className={cn('grid grid-cols-1 gap-5', kind === 'AGRICOLE' ? 'sm:grid-cols-3' : 'sm:grid-cols-2')}>
+            {kind === 'RESIDENTIEL'
+              ? renderBoxedRange(t('terSurfaceLabel'), 'minSurface', 'maxSurface', { unit: 'm²', unitPosition: 'suffix', placeholderMin: t('exVal', { v: '200' }), placeholderMax: t('exVal', { v: '600' }) })
+              : renderTerSurfaceWithUnit()}
+            {kind === 'AGRICOLE' && renderBoxedRange(t('terAltitudeLabel'), 'terAgriAltitudeMin', 'terAgriAltitudeMax', { unit: 'm', unitPosition: 'suffix', placeholderMin: t('exVal', { v: '100' }), placeholderMax: t('exVal', { v: '500' }) })}
             {renderBoxedRange(t('terFacadesLabel'), 'facadesMin', 'facadesMax', { placeholderMin: t('exVal', { v: '1' }), placeholderMax: t('exVal', { v: '2' }) })}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {renderTerrainViabilisationCard(false)}
+          {renderIndustrielBudgetDateRow()}
+          <div className={cn('grid grid-cols-1 gap-5 items-stretch', withZone ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
+            {depCard(tDep('f090'), renderCheckList(depItems('TERRAIN_TOPOGRAPHIE', TERRAIN_TOPOGRAPHIE), 'terTopographie'))}
+            {kind === 'INDUSTRIEL' && depCard(tDep('f094'), renderCheckList(resItems('TER_IND_ZONE_OPTIONS', TER_IND_ZONE_OPTIONS), 'terIndZone'))}
+            {kind === 'RESIDENTIEL' && depCard(tDep('f094'), renderCheckList(resItems('TER_RES_ZONE_OPTIONS', TER_RES_ZONE_OPTIONS), 'terResZone'))}
+            {renderTerrainViabilisationCard(withZone)}
           </div>
         </div>
       </Section>
+    );
+  };
+
+  const renderTerrainAgricoleCriteria = () => (
+    <>
+      {renderTerrainPhysiquesSection('AGRICOLE')}
 
       <Section title={tDep('f098')} icon={Leaf}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -2982,7 +3140,6 @@ export default function ResearchPage() {
         </div>
       </Section>
 
-      {renderIndustrielBudgetDateRow()}
       {renderLocalisationSection({ hideDate: true })}
       {renderSharedInterlocutorSection()}
       {renderCommentSection()}
@@ -2992,25 +3149,7 @@ export default function ResearchPage() {
   // Terrain Industriel et Terrain Résidentiel : même fiche, seule la liste « Statut de la zone » change.
   const renderTerrainZoneCriteria = (kind: 'INDUSTRIEL' | 'RESIDENTIEL') => (
     <>
-      <Section title={tDep('f084')} icon={Ruler}>
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {renderBoxedRange(t('terSurfaceLabel'), 'minSurface', 'maxSurface', { unit: 'm²', unitPosition: 'suffix', placeholderMin: t('exVal', { v: kind === 'INDUSTRIEL' ? '500' : '200' }), placeholderMax: t('exVal', { v: kind === 'INDUSTRIEL' ? '2000' : '600' }) })}
-            {renderBoxedRange(t('terFacadesLabel'), 'facadesMin', 'facadesMax', { placeholderMin: t('exVal', { v: '1' }), placeholderMax: t('exVal', { v: '2' }) })}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {kind === 'INDUSTRIEL'
-              ? depCard(tDep('f094'), renderCheckList(resItems('TER_IND_ZONE_OPTIONS', TER_IND_ZONE_OPTIONS), 'terIndZone'))
-              : depCard(tDep('f094'), renderCheckList(resItems('TER_RES_ZONE_OPTIONS', TER_RES_ZONE_OPTIONS), 'terResZone'))}
-          </div>
-        </div>
-      </Section>
-
-      <Section title={tDep('f091')} icon={FileText}>
-        {renderTerrainViabilisationCard(true)}
-      </Section>
-
-      {renderIndustrielBudgetDateRow()}
+      {renderTerrainPhysiquesSection(kind)}
       {renderLocalisationSection({ hideDate: true })}
       {renderSharedInterlocutorSection()}
       {renderCommentSection()}
@@ -3021,17 +3160,7 @@ export default function ResearchPage() {
 
   const renderTerrainTouristiqueCriteria = () => (
     <>
-      <Section title={tDep('f084')} icon={Ruler}>
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            {renderTerSurfaceWithUnit()}
-            {renderBoxedRange(t('terFacadesLabel'), 'facadesMin', 'facadesMax', { placeholderMin: t('exVal', { v: '1' }), placeholderMax: t('exVal', { v: '2' }) })}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {renderTerrainViabilisationCard(false)}
-          </div>
-        </div>
-      </Section>
+      {renderTerrainPhysiquesSection('TOURISTIQUE')}
 
       <Section title={tDep('f118')} icon={Palmtree}>
         <div className="space-y-5">
@@ -3059,7 +3188,6 @@ export default function ResearchPage() {
         </div>
       </Section>
 
-      {renderIndustrielBudgetDateRow()}
       {renderLocalisationSection({ hideDate: true })}
       {renderSharedInterlocutorSection()}
       {renderCommentSection()}
