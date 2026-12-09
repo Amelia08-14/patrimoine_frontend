@@ -829,7 +829,9 @@
     "standbyBadge": "قريبًا",
     "detailCriteriaTitle": "معايير البحث",
     "burScopeGroupeeCommercial": "شقة، فيلا، مستوى فيلا تجاري",
-    "alertSuccessPending": "تم إرسال بحثك بنجاح. سيظهر ضمن الطلبات الجارية فور مصادقة فريقنا عليه."
+    "alertSuccessPending": "تم إرسال بحثك بنجاح. سيظهر ضمن الطلبات الجارية فور مصادقة فريقنا عليه.",
+    "usEquipEtatTitle": "التجهيز والحالة العامة",
+    "optAres": "آر"
   },
   "ProfileHome": {
     "pendingBanner": "الحساب في انتظار التحقق.",

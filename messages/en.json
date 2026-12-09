@@ -829,7 +829,9 @@
     "standbyBadge": "Coming soon",
     "detailCriteriaTitle": "Search criteria",
     "burScopeGroupeeCommercial": "Commercial Apartment, Villa, Villa Level",
-    "alertSuccessPending": "Your search has been sent. It will appear in the open requests as soon as our team approves it."
+    "alertSuccessPending": "Your search has been sent. It will appear in the open requests as soon as our team approves it.",
+    "usEquipEtatTitle": "Equipment & overall condition",
+    "optAres": "Ares"
   },
   "ProfileHome": {
     "pendingBanner": "Account pending validation.",

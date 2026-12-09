@@ -47,6 +47,7 @@ import {
   CF_ZONE_DECHARGEMENT, CF_TECHNIQUE_FROID, CF_MODE_DIFFUSION, TERRAIN_RACCORDEMENTS, TERRAIN_AGRICOLE_RESSOURCES_EAU, TERRAIN_AGRICOLE_EQUIPEMENT_HYDRAULIQUE,
   TERRAIN_AGRICOLE_ACCES, TERRAIN_AGRICOLE_ACCES_LOURDS, TERRAIN_AGRICOLE_CONSTRUCTIONS, TERRAIN_AGRICOLE_CLOTURE, TERRAIN_TOURISTIQUE_ZONE, TERRAIN_TOURISTIQUE_PAT,
   SHOWROOM_STYLE, SHOWROOM_STRUCTURE,
+  INDUSTRIAL_GLOBAL_STATES, CF_MODE_GESTION, CF_FLEXIBILITE, CF_DUREE_ENGAGEMENT, TERRAIN_TOPOGRAPHIE, BLOC_CUISINE, BLOC_CONNEXION, BLOC_EQUIPEMENT_SERVEUR, PROPERTY_STATES,
 } from "@/data/industrialTerrainOptions"
 import {
   HTL_CLASSEMENT, HTL_CIBLE_CLIENTELE, HTL_AMBIANCE, HTL_ROOM_TYPES, HTL_BATHROOM_TYPES,
@@ -269,15 +270,6 @@ const BATHROOM_TYPES = [
   { id: "bathtub", label: "Baignoire", icon: "Bath" },
 ]
 
-const PROPERTY_STATES = [
-    { id: "NEUF", label: "Neuf" },
-    { id: "RENOVE", label: "Rénové" },
-    { id: "BON_ETAT", label: "Bon état" },
-    { id: "A_DEMOLIR", label: "À démolir" },
-    // États propres à la vente (promoteurs) — affichés uniquement quand la transaction est une vente
-    { id: "SUR_PLAN", label: "Vente sur plan" },
-    { id: "EN_COURS_REALISATION", label: "En cours de réalisation" }
-]
 
 const INDUSTRIAL_SECTORS = [
     { id: "AGROALIMENTAIRE", label: "Agroalimentaire", info: "Transformation, boissons, froid" },
@@ -299,11 +291,6 @@ const INDUSTRIAL_RENTAL_TYPES = [
     { id: "EQUIPEE", label: "Équipée (Clé en main avec lignes)" },
 ]
 
-const INDUSTRIAL_GLOBAL_STATES = [
-    { id: "NEUF", label: "Neuf" },
-    { id: "BON_ETAT_MARCHE", label: "Bon état" },
-    { id: "ANCIEN", label: "Ancien (À réviser)" },
-]
 
 const INDUSTRIAL_CONFIGURATIONS = [
     { id: "PLAIN_PIED", label: "Plain-pied (RDC)" },
@@ -363,27 +350,9 @@ const CF_TYPE_FROID = [
     { id: "NEGATIF", label: "Négatif" },
     { id: "ULTRA_FROID", label: "Ultra Froid (Tunnel de congélation)" },
 ]
-const CF_MODE_GESTION = [
-    { id: "SANS_GESTION", label: "SANS GESTION (Murs seuls)", desc: "Le locataire gère son personnel et ses flux." },
-    { id: "AVEC_GESTION", label: "AVEC GESTION (Service complet)", desc: "Vous assurez la manutention et le stockage." },
-]
-const CF_FLEXIBILITE = [
-    { id: "SURFACE_DEDIEE", label: "Surface dédiée", desc: "Location de la pièce entière ou du complexe total." },
-    { id: "CO_STOCKAGE", label: "Co-stockage", desc: "Location flexible à la palette (espace partagé)." },
-]
-const CF_DUREE_ENGAGEMENT = [
-    { id: "ANNUELLE", label: "Annuelle (Bail long terme)" },
-    { id: "MENSUELLE_HEBDO", label: "Mensuelle / Hebdomadaire" },
-    { id: "JOURNEE_SPOT", label: 'À la journée (Stockage "Spot")' },
-]
 // ===========================
 
 // ===== TERRAIN =====
-const TERRAIN_TOPOGRAPHIE = [
-    { id: "PLAT", label: "Plat" },
-    { id: "EN_PENTE", label: "En pente" },
-    { id: "ACCIDENTE", label: "Accidenté" },
-]
 const TERRAIN_STATUT_ZONE = [
     { id: "LOTISSEMENT_CLASSIQUE", label: "Lotissement classique" },
     { id: "COOPERATIVE_IMMOBILIERE", label: "Coopérative immobilière" },
@@ -530,27 +499,11 @@ const BLOC_CLOISONNEMENT = [
     { id: "FIXE", label: "Fixe (maçonnerie)" },
     { id: "VITRE", label: "Vitré" },
 ]
-const BLOC_CUISINE = [
-    { id: "CANTINE", label: "Cantine" },
-    { id: "KITCHENETTE", label: "Kitchenette à chaque étage" },
-    { id: "SANS_CUISINE", label: "Sans cuisine" },
-]
 const BLOC_CONNECTIVITE = [
     { id: "FIBRE_OPTIQUE", label: "Fibre optique" },
     { id: "ADSL_VDSL", label: "ADSL / VDSL" },
     { id: "4G_5G", label: "4G / 5G" },
     { id: "PAS_RESEAU", label: "Pas de réseau" },
-]
-const BLOC_CONNEXION = [
-    { id: "CABLEE", label: "Câblée (RJ45)" },
-    { id: "WIFI", label: "Wi-Fi" },
-    { id: "MIXTE", label: "Mixte (câblée + Wi-Fi)" },
-]
-const BLOC_EQUIPEMENT_SERVEUR = [
-    { id: "ARMOIRE_SERVEUR", label: "Armoire serveur" },
-    { id: "DATA_ROOM", label: "Data room / Salle serveurs" },
-    { id: "GROUPE_ELECTROGENE", label: "Groupe électrogène" },
-    { id: "ONDULEUR_UPS", label: "Onduleur (UPS)" },
 ]
 // ===========================
 

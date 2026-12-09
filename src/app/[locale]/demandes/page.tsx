@@ -54,14 +54,15 @@ function researchBudgetRange(r: any): [number, number] | null {
   if (!f || (!r.minBudget && !r.maxBudget)) return null
   return [(r.minBudget || 0) * f, r.maxBudget ? r.maxBudget * f : Infinity]
 }
-// Surface d'une demande en m² (hectares convertis), ou capacité en m³ pour une chambre froide.
+// Surface d'une demande en m² (hectares et ares convertis), ou capacité en m³ pour une chambre froide.
 function researchAreaRange(r: any): [number, number] | null {
   const a = parseAmenities(r)
   const cf = a.industriel?.chambreFroide
   let min = cf ? cf.capaciteMin : r.minSurface
   let max = cf ? cf.capaciteMax : r.maxSurface
   if (!min && !max) return null
-  const f = !cf && a.terrain?.surfaceUnit === "HA" ? 10_000 : 1
+  const unit = a.terrain?.surfaceUnit
+  const f = !cf && unit === "HA" ? 10_000 : !cf && unit === "ARE" ? 100 : 1
   return [(min || 0) * f, max ? max * f : Infinity]
 }
 const normalize = (v?: string) => (v || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "")
