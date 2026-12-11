@@ -10,6 +10,7 @@ import { fr } from "date-fns/locale"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
 import { FitText } from "@/components/FitText"
+import { compressImages, previewUrl } from "@/lib/compressImage"
 import { 
   Check, Upload, Building2, Warehouse, Home, Key, Building, Store, Hotel, 
   Briefcase, BedDouble, PartyPopper, Factory, Tent, X, Flower2, Sun, Plus, Trash2, Minus, Globe2,
@@ -1795,6 +1796,8 @@ function DepositPageComponent() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  // Compression des photos en cours (avant envoi) : { done, total } ou null
+  const [photoCompression, setPhotoCompression] = useState<{ done: number; total: number } | null>(null)
   const [selectedVideos, setSelectedVideos] = useState<File[]>([])
   const [photoCategories, setPhotoCategories] = useState<PhotoCategory[]>([
     { id: "other", label: "Autres photos", icon: ImageIcon, photos: [] },
@@ -2054,7 +2057,8 @@ function DepositPageComponent() {
         if (Array.isArray(data.snapshot.contacts) && data.snapshot.contacts.length > 0) setContacts(data.snapshot.contacts)
         if (Array.isArray(data.snapshot.hotelRooms)) setHotelRooms(data.snapshot.hotelRooms)
         const imgs: any[] = data.images || []
-        const files = await Promise.all(imgs.map((i) => toFile(i.url, i.contentType || 'image/jpeg')))
+        // Les anciennes photos (parfois très lourdes) sont allégées avant d'être renvoyées.
+        const files = await compressImages(await Promise.all(imgs.map((i) => toFile(i.url, i.contentType || 'image/jpeg'))))
         const videos = await Promise.all((data.videos || []).map((v: string) => toFile(v, 'video/mp4')))
         setEditMedia({
           files,
@@ -2665,12 +2669,22 @@ function DepositPageComponent() {
     : []
 
   // Gestion des photos - Upload initial
-  const onFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
-      const newFiles = Array.from(e.target.files)
-      if (selectedFiles.length + newFiles.length > 30) {
+      const picked = Array.from(e.target.files)
+      e.target.value = ''
+      if (selectedFiles.length + picked.length > 30) {
         alert("Vous ne pouvez pas ajouter plus de 30 photos au total")
         return
+      }
+      // Photos allégées dans le navigateur (1920 px max, WebP) avant d'être ajoutées :
+      // l'aperçu est plus fluide et l'envoi de l'annonce beaucoup plus rapide.
+      setPhotoCompression({ done: 0, total: picked.length })
+      let newFiles: File[]
+      try {
+        newFiles = await compressImages(picked, (done, total) => setPhotoCompression({ done, total }))
+      } finally {
+        setPhotoCompression(null)
       }
       setSelectedFiles(prev => [...prev, ...newFiles])
       
@@ -2678,8 +2692,6 @@ function DepositPageComponent() {
       if (!mainPhoto && newFiles.length > 0) {
           setMainPhoto(newFiles[0])
       }
-      
-      e.target.value = ''
     }
   }
 
@@ -2721,7 +2733,7 @@ function DepositPageComponent() {
   const rotateImage = async (file: File) => {
       // Create an image element
       const img = new Image();
-      img.src = URL.createObjectURL(file);
+      img.src = previewUrl(file);
       await new Promise(r => img.onload = r);
       
       // Create canvas
@@ -2754,7 +2766,7 @@ function DepositPageComponent() {
               // Update main photo if needed
               if (mainPhoto === file) setMainPhoto(newFile);
           }
-      }, file.type);
+      }, file.type, 0.9);
   }
 
   // Passer à l'organisation des photos
@@ -9950,11 +9962,14 @@ function DepositPageComponent() {
                                                 multiple 
                                                 accept="image/*" 
                                                 onChange={onFileChange} 
+                                                disabled={!!photoCompression}
                                                 className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" 
                                             />
                                             <Upload className="h-10 w-10 text-[#00BFA6] mx-auto mb-3" />
                                             <p className="text-gray-600 mb-1 font-medium">
-                                                {selectedFiles.length > 0
+                                                {photoCompression
+                                                    ? t('depPhotosOptimizing', { done: photoCompression.done, total: photoCompression.total })
+                                                    : selectedFiles.length > 0
                                                     ? t('depPhotosSelectedCount', { count: selectedFiles.length })
                                                     : t('depAddPhotos')}
                                             </p>
@@ -9969,7 +9984,7 @@ function DepositPageComponent() {
                                                         mainPhoto === file ? "border-[#00BFA6] ring-2 ring-[#00BFA6] ring-offset-2" : "border-gray-200"
                                                     )}>
                                                         <img 
-                                                            src={URL.createObjectURL(file)} 
+                                                            src={previewUrl(file)} 
                                                             alt={`preview-${idx}`} 
                                                             className="w-full h-full object-cover" 
                                                         />
@@ -10044,7 +10059,7 @@ function DepositPageComponent() {
                                                         mainVideo === file ? "border-[#00BFA6] ring-2 ring-[#00BFA6] ring-offset-2" : "border-gray-200"
                                                     )}>
                                                         <video
-                                                            src={URL.createObjectURL(file)}
+                                                            src={previewUrl(file)}
                                                             className="w-full h-full object-contain"
                                                             controls
                                                         />
@@ -10075,7 +10090,7 @@ function DepositPageComponent() {
                                     <div className="pt-2 md:pt-8">
                                         <Button 
                                             onClick={proceedToPhotoOrganization}
-                                            disabled={selectedFiles.length < 3}
+                                            disabled={selectedFiles.length < 3 || !!photoCompression}
                                             className="w-full bg-[#00BFA6] hover:bg-[#00908A] text-white rounded-xl py-3 md:py-4 text-base md:text-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
                                         >
                                             {t('depOrganizePhotos')}
@@ -10145,7 +10160,7 @@ function DepositPageComponent() {
                                                                                 )}
                                                                             >
                                                                                 <img 
-                                                                                    src={URL.createObjectURL(photo)} 
+                                                                                    src={previewUrl(photo)} 
                                                                                     alt={`${category.label}-${index}`} 
                                                                                     className={cn("w-full h-full object-cover transition-all", isSelected ? "scale-95 rounded-sm" : "")} 
                                                                                 />

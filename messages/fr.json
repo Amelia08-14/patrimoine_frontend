@@ -2136,6 +2136,7 @@
     "photoCatGeneralView": "Vue générale",
     "photoCatEnvironment": "Environnement / Voisinage",
     "depAddPhotos": "Ajouter des photos",
+    "depPhotosOptimizing": "Optimisation des photos… {done}/{total}",
     "depPhotosSelectedCount": "{count, plural, one {# photo sélectionnée} other {# photos sélectionnées}}",
     "depAddVideo": "Ajouter une vidéo",
     "depVideosSelectedCount": "{count, plural, one {# vidéo sélectionnée} other {# vidéos sélectionnées}}",

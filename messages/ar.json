@@ -2136,6 +2136,7 @@
     "photoCatGeneralView": "نظرة عامة",
     "photoCatEnvironment": "البيئة المحيطة / الجوار",
     "depAddPhotos": "إضافة صور",
+    "depPhotosOptimizing": "جارٍ تحسين الصور… {done}/{total}",
     "depPhotosSelectedCount": "{count, plural, one {# صورة محدّدة} other {# صور محدّدة}}",
     "depAddVideo": "إضافة فيديو",
     "depVideosSelectedCount": "{count, plural, one {# فيديو محدّد} other {# فيديوهات محدّدة}}",
