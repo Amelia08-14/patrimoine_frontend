@@ -79,6 +79,14 @@ html[lang="ar"] .font-brand {
 html[lang="ar"] .font-light {
   font-weight: 400;
 }
+/* Pas de défilement horizontal parasite sur mobile (élément qui dépasse de quelques pixels, zoom
+   au remplissage d'un champ...). `clip` plutôt que `hidden` : ne casse pas les éléments `sticky`. */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -225,4 +233,27 @@ body {
 .animate-twinkle { animation: twinkle 2.6s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) {
   .animate-float, .animate-twinkle { animation: none; }
+}
+
+/* Mode sombre : les champs de saisie gardent un fond clair et un texte foncé, lisibles partout
+   (beaucoup de champs du site ont un fond blanc en dur, le texte hérité du mode sombre y était
+   blanc sur blanc). Hors @layer et en !important : prime sur les `dark:text-white` des pages. */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="submit"]):not([type="button"]),
+.dark select,
+.dark textarea {
+  background-color: #f4f8f9 !important;
+  color: #0f172a !important;
+  -webkit-text-fill-color: #0f172a;
+  caret-color: #0f172a;
+  color-scheme: light;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280;
+  opacity: 1;
+}
+.dark option {
+  background-color: #ffffff;
+  color: #0f172a;
 }

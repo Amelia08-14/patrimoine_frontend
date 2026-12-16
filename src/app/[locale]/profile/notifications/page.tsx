@@ -10,7 +10,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
 
 interface RawNotification {
   id: number
-  type: "MESSAGE" | "RESEARCH_MATCH" | "ANNOUNCE_VALIDATED" | "ANNOUNCE_REJECTED" | "POINTS_EXPIRING" | "POINTS_EXPIRED" | "BOUTIQUE_EXPIRING" | "BOUTIQUE_EXPIRED" | "RESEARCH_PENDING" | "RESEARCH_VALIDATED" | "RESEARCH_REJECTED"
+  type: "MESSAGE" | "RESEARCH_MATCH" | "ANNOUNCE_VALIDATED" | "ANNOUNCE_REJECTED" | "POINTS_EXPIRING" | "POINTS_EXPIRED" | "BOUTIQUE_EXPIRING" | "BOUTIQUE_EXPIRED" | "RESEARCH_PENDING" | "RESEARCH_VALIDATED" | "RESEARCH_REJECTED" | "ACCOUNT_VALIDATED"
   title: string
   body: string | null
   link: string | null
@@ -30,6 +30,7 @@ const TYPE_ICON: Record<string, any> = {
   RESEARCH_PENDING: Search,
   RESEARCH_VALIDATED: CheckCircle2,
   RESEARCH_REJECTED: XCircle,
+  ACCOUNT_VALIDATED: CheckCircle2,
 }
 
 const TYPE_COLOR: Record<string, string> = {
@@ -44,6 +45,7 @@ const TYPE_COLOR: Record<string, string> = {
   RESEARCH_PENDING: "#F59E0B",
   RESEARCH_VALIDATED: "#22C55E",
   RESEARCH_REJECTED: "#EF4444",
+  ACCOUNT_VALIDATED: "#22C55E",
 }
 
 export default function NotificationsPage() {

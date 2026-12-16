@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -18,6 +18,11 @@ type LoginForm = z.infer<typeof loginSchema>
 
 export default function AdminLoginPage() {
   const [isLoading, setIsLoading] = useState(false)
+  // Arrivée après une déconnexion automatique pour inactivité (?inactivite=1)
+  const [idleLogout, setIdleLogout] = useState(false)
+  useEffect(() => {
+    setIdleLogout(new URLSearchParams(window.location.search).get('inactivite') === '1')
+  }, [])
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -45,6 +50,7 @@ export default function AdminLoginPage() {
         // Store in dedicated Admin storage keys
         localStorage.setItem('admin_token', result.access_token)
         localStorage.setItem('admin_user', JSON.stringify(result.user))
+        localStorage.setItem('admin_last_activity', String(Date.now()))
         
         window.location.href = '/admin'
       } else {
@@ -103,6 +109,12 @@ export default function AdminLoginPage() {
               Session indépendante de votre compte utilisateur.
             </p>
           </div>
+
+          {idleLogout && (
+            <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 text-center">
+              Vous avez été déconnecté après 30 minutes d&apos;inactivité. Reconnectez-vous pour continuer.
+            </p>
+          )}
         
           <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-4">

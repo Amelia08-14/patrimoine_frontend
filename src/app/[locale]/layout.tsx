@@ -1,4 +1,5 @@
 import localFont from "next/font/local";
+import type { Viewport } from "next";
 import { notFound } from "next/navigation";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
@@ -8,6 +9,10 @@ import { Footer } from "@/components/layout/Footer";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 import { routing } from "@/i18n/routing";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+
+// maximumScale 1 : iOS ne zoome plus automatiquement quand on touche un champ de saisie (ce zoom
+// décalait la page et faisait apparaître un défilement horizontal). Le zoom au pincement reste possible.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1 };
 
 // Geist Sans en local (version .ttf)
 const geistSans = localFont({

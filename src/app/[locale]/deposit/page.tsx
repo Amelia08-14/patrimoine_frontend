@@ -9,6 +9,7 @@ import { format, addMonths, subMonths, startOfMonth, endOfMonth, startOfWeek, en
 import { fr } from "date-fns/locale"
 import { useTranslations } from "next-intl"
 import { Button } from "@/components/ui/button"
+import { InfoTip } from "@/components/InfoTip"
 import { FitText } from "@/components/FitText"
 import { compressImages, previewUrl } from "@/lib/compressImage"
 import { 
@@ -959,7 +960,7 @@ const formSchema = z.object({
   builtArea: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) > 0), "Surface bâtie invalide"),
   habitableArea: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) > 0), "Surface invalide"),
   facadesCount: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) >= 0), "Nombre invalide"),
-  state: z.enum(["NEUF", "RENOVE", "BON_ETAT", "A_DEMOLIR"]).optional(),
+  state: z.enum(["NEUF", "RENOVE", "BON_ETAT", "A_DEMOLIR", "SUR_PLAN", "EN_COURS_REALISATION"]).optional(),
   parkingCount: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) >= 0), "Nombre invalide"),
   outdoorParking: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) >= 0), "Nombre invalide"),
   usageType: z.enum([
@@ -1793,6 +1794,13 @@ function DepositPageComponent() {
     : pathname === "/deposit/professionnel" ? "SOCIETE"
     : undefined
   const [currentStep, setCurrentStep] = useState(1)
+  // Chaque nouvelle étape s'affiche depuis le haut de la page (sinon le navigateur garde la position
+  // de défilement de l'étape précédente et la suivante apparaît au milieu de l'écran).
+  const didMountStepRef = useRef(false)
+  useEffect(() => {
+    if (!didMountStepRef.current) { didMountStepRef.current = true; return }
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" })
+  }, [currentStep])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
@@ -2247,7 +2255,8 @@ function DepositPageComponent() {
   const localMezzanine = watch("localMezzanine")
   const localEnvironnement = watch("localEnvironnement")
   const showroomVisibiliteAutoroute = watch("showroomVisibiliteAutoroute")
-  const showroomStructureList = (watch("showroomStructure") as string[] | undefined) ?? []
+  // Groupe de cases à cocher : react-hook-form renvoie `false` quand aucune n'est cochée → toujours un tableau
+  const showroomStructureList = normalizeToStringArray(watch("showroomStructure"))
   const blocLogementFonction = watch("blocLogementFonction")
   const blocSousSolVal = watch("blocSousSol")
   const habAmbiancesList = normalizeToStringArray(watch("habAmbiances"))
@@ -2283,6 +2292,16 @@ function DepositPageComponent() {
     propertyType === "VILLA" &&
     (currentState === "A_DEMOLIR" || String(currentState || "").toUpperCase().includes("DEMOLIR"))
   const isSaleVillaDemolition = propertyType === "VILLA" && transactionType === "SALE" && isVillaDemolition
+  // Fiche Villa : caractéristiques générales en une seule grille (voir étape 4)
+  const villaGrid = (propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") && !isSaleVillaDemolition
+  // Appartement / duplex / triplex / studio / niveau de villa en VENTE : même alignement que la location,
+  // Façades en plus → mobile : 3 champs puis 4 champs par ligne.
+  const saleAptGrid = isSaleParticulierApartment || isSaleParticulierNiveauVilla
+  const unifiedGrid = villaGrid || saleAptGrid
+  // Largeur de chaque champ (ordre du code) dans la grille mobile de 12 colonnes ; 1 colonne sur 4 à partir de md.
+  const gSpan = (i: number) => villaGrid
+    ? (i < 2 ? "col-span-6 md:col-span-1" : "col-span-4 md:col-span-1")
+    : saleAptGrid ? ([0, 1, 5].includes(i) ? "col-span-4 md:col-span-1" : "col-span-3 md:col-span-1") : ""
   
   // Re-hook the useEffect for price calculation since watch comes from useForm
   // We need to move the useEffect logic AFTER useForm
@@ -3154,7 +3173,7 @@ function DepositPageComponent() {
   }
 
   const handleIndustrialSectorChange = (sectorId: string) => {
-    setValue("industrialSector", [sectorId], { shouldValidate: true })
+    setValue("industrialSector", sectorId ? [sectorId] : [], { shouldValidate: true })
   }
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
@@ -4667,25 +4686,27 @@ function DepositPageComponent() {
                                     <div>
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f002')}</FitText></label>
                                         <input type="hidden" {...register("industrialSector")} />
-                                        <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-3">
+                                        {/* Liste déroulante (13 secteurs : la grille de bulles était trop longue sur mobile) ;
+                                            l'explication du secteur choisi s'affiche dessous. */}
+                                        <SelectMenu
+                                            value={industrialSectorList[0] || ""}
+                                            onChange={(e) => handleIndustrialSectorChange(e.target.value)}
+                                            className="w-full p-3 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium text-gray-900"
+                                        >
+                                            <option value="">{t('f042')}</option>
                                             {tGroup('INDUSTRIAL_SECTORS', INDUSTRIAL_SECTORS).map((s) => (
-                                                <label key={s.id} className="cursor-pointer">
-                                                    <input
-                                                        type="radio"
-                                                        name="industrialSector_radio"
-                                                        className="peer sr-only"
-                                                        checked={industrialSectorList.includes(s.id)}
-                                                        onChange={() => handleIndustrialSectorChange(s.id)}
-                                                    />
-                                                    <div className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white shadow-sm min-w-0">
-                                                        <span className="text-sm leading-snug min-w-0 overflow-hidden" title={s.label}><FitText>{s.label}</FitText></span>
-                                                        {s.info ? (
-                                                            <span title={s.info} className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-300 text-gray-600 text-xs font-bold">i</span>
-                                                        ) : null}
-                                                    </div>
-                                                </label>
+                                                <option key={s.id} value={s.id}>{s.label}</option>
                                             ))}
-                                        </div>
+                                        </SelectMenu>
+                                        {(() => {
+                                            const sel = tGroup('INDUSTRIAL_SECTORS', INDUSTRIAL_SECTORS).find((s) => s.id === industrialSectorList[0])
+                                            return sel?.info ? (
+                                                <p className="mt-2 flex items-start gap-2 rounded-lg bg-[#00BFA6]/5 border border-[#00BFA6]/20 px-3 py-2 text-xs md:text-sm text-gray-600">
+                                                    <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#00BFA6]" />
+                                                    <span>{sel.info}</span>
+                                                </p>
+                                            ) : null
+                                        })()}
                                         {errors.industrialSector && <p className="text-red-500 text-sm mt-1">{errors.industrialSector.message as any}</p>}
                                     </div>
 
@@ -4723,16 +4744,16 @@ function DepositPageComponent() {
                                     <div className="space-y-5">
                                         <div>
                                             <label className="block text-sm font-bold text-gray-900 mb-3 whitespace-nowrap">{t('f006')}</label>
-                                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 items-start">
+                                            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3 items-start">
                                                 {tGroup('INDUSTRIAL_RENTAL_TYPES', INDUSTRIAL_RENTAL_TYPES).map((t) => (
-                                                    <label key={t.id} className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white min-w-0">
+                                                    <label key={t.id} className="flex items-center gap-2 md:gap-3 cursor-pointer p-2.5 md:p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white min-w-0">
                                                         <input type="radio" value={t.id} {...register("industrialRentalType")} className="accent-[#00BFA6] w-4 h-4" />
                                                         <span className="min-w-0 font-bold text-gray-900 text-sm truncate whitespace-nowrap min-w-0" title={t.label}><FitText>{t.label}</FitText></span>
                                                     </label>
                                                 ))}
 
                                                 {industrialRentalType === "EQUIPEE" && (
-                                                    <div className="lg:col-start-3">
+                                                    <div className="col-span-2 lg:col-span-1 lg:col-start-3">
                                                         <input
                                                             {...register("industrialServiceYear")}
                                                             type="number"
@@ -4818,27 +4839,27 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f013')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f014')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f014')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SITUATIONS', INDUSTRIAL_SITUATIONS).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSituation")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSituation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                         {errors.industrialSituation && <p className="text-red-500 text-sm mt-1">{errors.industrialSituation.message as any}</p>}
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f015')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f015')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_ACCESS_TRANSPORT', INDUSTRIAL_ACCESS_TRANSPORT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialAccessTransport")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialAccessTransport")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -4851,14 +4872,14 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <LayoutGrid className="h-5 w-5 text-[#00BFA6]" />{t('f016')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f017')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-5 items-stretch">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f017')}</FitText></div>
                                         <div className="flex gap-4 flex-wrap">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" name="industrialOffices_choice" checked={!!industrialOffices} onChange={() => { setValue("industrialOffices", true as any, { shouldValidate: true }); }} className="accent-[#00BFA6] w-4 h-4" />{t('f018')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" name="industrialOffices_choice" checked={!industrialOffices} onChange={() => { setValue("industrialOffices", false as any, { shouldValidate: true }); setValue("industrialOfficesArea", "", { shouldValidate: false }); clearErrors(["industrialOfficesArea"]); }} className="accent-[#00BFA6] w-4 h-4" />{t('f019')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" name="industrialOffices_choice" checked={!!industrialOffices} onChange={() => { setValue("industrialOffices", true as any, { shouldValidate: true }); }} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f018')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" name="industrialOffices_choice" checked={!industrialOffices} onChange={() => { setValue("industrialOffices", false as any, { shouldValidate: true }); setValue("industrialOfficesArea", "", { shouldValidate: false }); clearErrors(["industrialOfficesArea"]); }} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f019')}</FitText></label>
                                             {!!industrialOffices && (
                                                 <div className="w-full mt-2">
                                                     <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f020')}</FitText></label>
@@ -4876,38 +4897,38 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f021')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f021')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SOCIAL_LOCALES', INDUSTRIAL_SOCIAL_LOCALES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSocialLocales")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSocialLocales")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f022')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f022')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_HEBERGEMENT', INDUSTRIAL_HEBERGEMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialHebergement")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialHebergement")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
 
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f023')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f023')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SECURITY', INDUSTRIAL_SECURITY).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSecurity")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSecurity")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -4919,9 +4940,9 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Zap className="h-5 w-5 text-[#00BFA6]" />{t('f024')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f025')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5 items-stretch">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f025')}</FitText></div>
                                         <div className="space-y-4">
                                             <div>
                                                 <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f026')}</FitText></label>
@@ -4942,26 +4963,26 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f028')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f028')}</FitText></div>
                                         <div className="space-y-2">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="INDUSTRIEL" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4" />{t('f029')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="VILLE" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4" />{t('f030')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="AUCUN" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4" />{t('f031')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="INDUSTRIEL" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f029')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="VILLE" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f030')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="AUCUN" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f031')}</FitText></label>
                                         </div>
                                         {errors.industrialGas && <p className="text-red-500 text-sm mt-1">{errors.industrialGas.message as any}</p>}
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f032')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f032')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_WATER_SOURCES', INDUSTRIAL_WATER_SOURCES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialWaterSources")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialWaterSources")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -4969,13 +4990,13 @@ function DepositPageComponent() {
 
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f033')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f033')}</FitText></div>
                                         <div className="space-y-2">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="RESEAU_PUBLIC" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4" />{t('f034')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="FOSSE_INDUSTRIELLE" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4" />{t('f035')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="RESEAU_PUBLIC" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f034')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="FOSSE_INDUSTRIELLE" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f035')}</FitText></label>
                                         </div>
                                         {errors.industrialSanitation && <p className="text-red-500 text-sm mt-1">{errors.industrialSanitation.message as any}</p>}
                                     </div>
@@ -4986,26 +5007,26 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Siren className="h-5 w-5 text-[#00BFA6]" />{t('f036')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f037')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f037')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_FIRE_NETWORK', INDUSTRIAL_FIRE_NETWORK).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialFireNetwork")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialFireNetwork")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4">
-                                        <div className="font-bold text-gray-900">{t('f038')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f038')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_FIRE_EQUIPMENT', INDUSTRIAL_FIRE_EQUIPMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialFireEquipment")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialFireEquipment")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5131,33 +5152,33 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Warehouse className="h-5 w-5 text-[#00BFA6]" />{t('f046')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-3">
-                                        <div className="font-bold text-gray-900">{t('f047')}</div>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" value="STOCKAGE_LOGISTIQUE" {...register("hangarUsage")} className="accent-[#00BFA6] w-4 h-4" />{t('f048')}</label>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" value="PRODUCTION_INDUSTRIEL" {...register("hangarUsage")} className="accent-[#00BFA6] w-4 h-4" />{t('f049')}</label>
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-3">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f047')}</FitText></div>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" value="STOCKAGE_LOGISTIQUE" {...register("hangarUsage")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f048')}</FitText></label>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" value="PRODUCTION_INDUSTRIEL" {...register("hangarUsage")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f049')}</FitText></label>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-3">
-                                        <div className="font-bold text-gray-900">{t('f050')}</div>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" {...register("hangarStructureToleTH40")} className="accent-[#00BFA6] w-4 h-4" />{t('f051')}</label>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" {...register("hangarStructurePanneauxSandwich")} className="accent-[#00BFA6] w-4 h-4" />{t('f052')}</label>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" {...register("hangarToitureAutre")} className="accent-[#00BFA6] w-4 h-4" />{t('f053')}</label>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-3">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f050')}</FitText></div>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" {...register("hangarStructureToleTH40")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f051')}</FitText></label>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" {...register("hangarStructurePanneauxSandwich")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f052')}</FitText></label>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" {...register("hangarToitureAutre")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f053')}</FitText></label>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-3">
-                                        <div className="font-bold text-gray-900">{t('f054')}</div>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" {...register("hangarSolBetonQuartz")} className="accent-[#00BFA6] w-4 h-4" />{t('f055')}</label>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" {...register("hangarSolResineEpoxy")} className="accent-[#00BFA6] w-4 h-4" />{t('f056')}</label>
-                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                            <input type="checkbox" {...register("hangarSolAutre")} className="accent-[#00BFA6] w-4 h-4" />{t('f053')}</label>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-3">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f054')}</FitText></div>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" {...register("hangarSolBetonQuartz")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f055')}</FitText></label>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" {...register("hangarSolResineEpoxy")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f056')}</FitText></label>
+                                        <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                            <input type="checkbox" {...register("hangarSolAutre")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f053')}</FitText></label>
                                     </div>
                                 </div>
                             </section>
@@ -5167,28 +5188,28 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f057')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f014')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f014')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SITUATIONS', INDUSTRIAL_SITUATIONS).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSituation")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSituation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                         {errors.industrialSituation && <p className="text-red-500 text-sm mt-1">{errors.industrialSituation.message as any}</p>}
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f058')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f058')}</FitText></div>
                                         <div className="text-xs font-bold text-gray-500 uppercase tracking-wide mb-2">{t('f015')}</div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_ACCESS_TRANSPORT', INDUSTRIAL_ACCESS_TRANSPORT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialAccessTransport")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialAccessTransport")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5201,14 +5222,14 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <LayoutGrid className="h-5 w-5 text-[#00BFA6]" />{t('f016')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f017')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-5 items-stretch">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f017')}</FitText></div>
                                         <div className="flex gap-4 flex-wrap">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" name="industrialOffices_choice" checked={!!industrialOffices} onChange={() => { setValue("industrialOffices", true as any, { shouldValidate: true }); }} className="accent-[#00BFA6] w-4 h-4" />{t('f018')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" name="industrialOffices_choice" checked={!industrialOffices} onChange={() => { setValue("industrialOffices", false as any, { shouldValidate: true }); setValue("industrialOfficesArea", "", { shouldValidate: false }); clearErrors(["industrialOfficesArea"]); }} className="accent-[#00BFA6] w-4 h-4" />{t('f019')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" name="industrialOffices_choice" checked={!!industrialOffices} onChange={() => { setValue("industrialOffices", true as any, { shouldValidate: true }); }} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f018')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" name="industrialOffices_choice" checked={!industrialOffices} onChange={() => { setValue("industrialOffices", false as any, { shouldValidate: true }); setValue("industrialOfficesArea", "", { shouldValidate: false }); clearErrors(["industrialOfficesArea"]); }} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f019')}</FitText></label>
                                             {!!industrialOffices && (
                                                 <div className="w-full mt-2">
                                                     <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f020')}</FitText></label>
@@ -5226,37 +5247,37 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f021')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f021')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SOCIAL_LOCALES', INDUSTRIAL_SOCIAL_LOCALES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSocialLocales")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSocialLocales")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f022')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f022')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_HEBERGEMENT', INDUSTRIAL_HEBERGEMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialHebergement")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialHebergement")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl h-full">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f023')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f023')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SECURITY', INDUSTRIAL_SECURITY).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSecurity")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSecurity")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5268,9 +5289,9 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Zap className="h-5 w-5 text-[#00BFA6]" />{t('f024')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f025')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5 items-stretch">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f025')}</FitText></div>
                                         <div className="space-y-4">
                                             <div>
                                                 <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f026')}</FitText></label>
@@ -5291,39 +5312,39 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f028')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f028')}</FitText></div>
                                         <div className="space-y-2">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="INDUSTRIEL" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4" />{t('f029')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="VILLE" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4" />{t('f030')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="AUCUN" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4" />{t('f031')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="INDUSTRIEL" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f029')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="VILLE" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f030')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="AUCUN" {...register("industrialGas")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f031')}</FitText></label>
                                         </div>
                                         {errors.industrialGas && <p className="text-red-500 text-sm mt-1">{errors.industrialGas.message as any}</p>}
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f032')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f032')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_WATER_SOURCES', INDUSTRIAL_WATER_SOURCES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialWaterSources")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialWaterSources")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                         {errors.industrialWaterSources && <p className="text-red-500 text-sm mt-1">{errors.industrialWaterSources.message as any}</p>}
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4 h-full">
-                                        <div className="font-bold text-gray-900">{t('f033')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4 h-full">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f033')}</FitText></div>
                                         <div className="space-y-2">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="RESEAU_PUBLIC" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4" />{t('f034')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="FOSSE_INDUSTRIELLE" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4" />{t('f035')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="RESEAU_PUBLIC" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f034')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="FOSSE_INDUSTRIELLE" {...register("industrialSanitation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f035')}</FitText></label>
                                         </div>
                                         {errors.industrialSanitation && <p className="text-red-500 text-sm mt-1">{errors.industrialSanitation.message as any}</p>}
                                     </div>
@@ -5334,26 +5355,26 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Siren className="h-5 w-5 text-[#00BFA6]" />{t('f036')}</h2>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f037')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f037')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_FIRE_NETWORK', INDUSTRIAL_FIRE_NETWORK).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialFireNetwork")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialFireNetwork")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
 
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4">
-                                        <div className="font-bold text-gray-900">{t('f038')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f038')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_FIRE_EQUIPMENT', INDUSTRIAL_FIRE_EQUIPMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialFireEquipment")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialFireEquipment")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5395,23 +5416,25 @@ function DepositPageComponent() {
                                     <div>
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f060')}</FitText></label>
                                         <input type="hidden" {...register("cfSector")} />
-                                        <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-3">
+                                        <SelectMenu
+                                            value={cfSectorList[0] || ""}
+                                            onChange={(e) => setValue("cfSector", e.target.value ? [e.target.value] : [], { shouldValidate: true })}
+                                            className="w-full p-3 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium text-gray-900"
+                                        >
+                                            <option value="">{t('f042')}</option>
                                             {tGroup('CF_SECTORS', CF_SECTORS).map((s) => (
-                                                <label key={s.id} className="cursor-pointer">
-                                                    <input
-                                                        type="radio"
-                                                        name="cfSector_radio"
-                                                        className="peer sr-only"
-                                                        checked={cfSectorList.includes(s.id)}
-                                                        onChange={() => setValue("cfSector", [s.id], { shouldValidate: true })}
-                                                    />
-                                                    <div className="w-full min-h-[52px] flex items-center justify-between gap-3 px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-white shadow-sm">
-                                                        <span className="text-sm leading-snug min-w-0 overflow-hidden" title={s.label}><FitText>{s.label}</FitText></span>
-                                                        {s.info ? <span title={s.info} className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full border border-gray-300 text-gray-600 text-xs font-bold">i</span> : null}
-                                                    </div>
-                                                </label>
+                                                <option key={s.id} value={s.id}>{s.label}</option>
                                             ))}
-                                        </div>
+                                        </SelectMenu>
+                                        {(() => {
+                                            const sel = tGroup('CF_SECTORS', CF_SECTORS).find((s) => s.id === cfSectorList[0])
+                                            return sel?.info ? (
+                                                <p className="mt-2 flex items-start gap-2 rounded-lg bg-[#00BFA6]/5 border border-[#00BFA6]/20 px-3 py-2 text-xs md:text-sm text-gray-600">
+                                                    <Info className="h-4 w-4 shrink-0 mt-0.5 text-[#00BFA6]" />
+                                                    <span>{sel.info}</span>
+                                                </p>
+                                            ) : null
+                                        })()}
                                     </div>
                                     {cfSectorList.includes("AUTRE_CF") && (
                                         <div>
@@ -5459,49 +5482,49 @@ function DepositPageComponent() {
                             <section className="space-y-4 md:space-y-6">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <LayoutGrid className="h-5 w-5 text-[#00BFA6]" />{t('f016')}</h2>
-                                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 md:gap-5">
                                     {/* Bureaux */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f017')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f017')}</FitText></div>
                                         <div className="flex gap-4">
                                             <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700">
-                                                <input type="radio" value="true" {...register("industrialOffices")} className="accent-[#00BFA6] w-4 h-4" />{t('f018')}</label>
+                                                <input type="radio" value="true" {...register("industrialOffices")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f018')}</FitText></label>
                                             <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700">
-                                                <input type="radio" value="false" {...register("industrialOffices")} className="accent-[#00BFA6] w-4 h-4" />{t('f019')}</label>
+                                                <input type="radio" value="false" {...register("industrialOffices")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f019')}</FitText></label>
                                         </div>
                                     </div>
                                     {/* Locaux sociaux */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f021')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f021')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SOCIAL_LOCALES', INDUSTRIAL_SOCIAL_LOCALES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSocialLocales")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSocialLocales")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Hébergement */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f022')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f022')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_HEBERGEMENT', INDUSTRIAL_HEBERGEMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialHebergement")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialHebergement")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Sécurité */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f023')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f023')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SECURITY', INDUSTRIAL_SECURITY).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("industrialSecurity")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("industrialSecurity")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5513,39 +5536,39 @@ function DepositPageComponent() {
                             <section className="space-y-4 md:space-y-6">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f064')}</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5 items-stretch">
                                     {/* Localisation */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f065')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f065')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_SITUATIONS', INDUSTRIAL_SITUATIONS).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("cfLocalisation")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("cfLocalisation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Type de structure */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f066')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f066')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('CF_STRUCTURE_TYPES', CF_STRUCTURE_TYPES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={x.id} {...register("cfStructureType")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="radio" value={x.id} {...register("cfStructureType")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Configuration */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f067')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f067')}</FitText></div>
                                         <div className="flex gap-4 flex-wrap">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value="PLAIN_PIED" {...register("cfConfiguration")} className="accent-[#00BFA6] w-4 h-4" />{t('f068')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value="ETAGES" {...register("cfConfiguration")} className="accent-[#00BFA6] w-4 h-4" />{t('f069')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value="PLAIN_PIED" {...register("cfConfiguration")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f068')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value="ETAGES" {...register("cfConfiguration")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f069')}</FitText></label>
                                         </div>
                                         {cfConfiguration === "ETAGES" && (
                                             <div className="w-full mt-3">
@@ -5554,13 +5577,13 @@ function DepositPageComponent() {
                                         )}
                                     </div>
                                     {/* Logistique verticale */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f070')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f070')}</FitText></div>
                                         <div className="flex gap-4 flex-wrap items-end">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value="MONTE_CHARGE" {...register("cfLogistiqueVerticale")} className="accent-[#00BFA6] w-4 h-4" />{t('f071')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value="AUCUN" {...register("cfLogistiqueVerticale")} className="accent-[#00BFA6] w-4 h-4" />{t('f031')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value="MONTE_CHARGE" {...register("cfLogistiqueVerticale")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f071')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value="AUCUN" {...register("cfLogistiqueVerticale")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f031')}</FitText></label>
                                             {cfLogistiqueVerticale === "MONTE_CHARGE" && (
                                                 <div className="w-full">
                                                     <input {...register("cfMonteChargeCapacity")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-2.5 md:p-3 border-2 border-gray-300 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f363')} />
@@ -5569,25 +5592,25 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
                                     {/* Accessibilité camions */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f072')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f072')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('INDUSTRIAL_ACCESS_TRANSPORT', INDUSTRIAL_ACCESS_TRANSPORT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("cfAccessibilite")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("cfAccessibilite")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Zone de déchargement */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f073')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f073')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('CF_ZONE_DECHARGEMENT', CF_ZONE_DECHARGEMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("cfZoneDechargement")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("cfZoneDechargement")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5601,10 +5624,10 @@ function DepositPageComponent() {
                                     <Shield className="h-5 w-5 text-[#00BFA6]" />{t('f074')}</h2>
                                 <div className="space-y-5">
                                     {/* Ligne 1 : Énergie de secours + Technique Froid */}
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
                                         {/* Énergie de secours */}
-                                        <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                            <div className="font-bold text-gray-900 mb-3">{t('f075')}</div>
+                                        <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                            <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f075')}</FitText></div>
                                             <label className="flex items-center gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-gray-300 bg-white">
                                                 <input type="checkbox" {...register("cfGenerateur")} className="accent-[#00BFA6] w-5 h-5" />
                                                 <span className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{t('f076')}</FitText></span>
@@ -5616,40 +5639,40 @@ function DepositPageComponent() {
                                             )}
                                         </div>
                                         {/* Technique Froid */}
-                                        <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                            <div className="font-bold text-gray-900 mb-3">{t('f077')}</div>
+                                        <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                            <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f077')}</FitText></div>
                                             <div className="space-y-2">
                                                 {tGroup('CF_TECHNIQUE_FROID', CF_TECHNIQUE_FROID).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                        <input type="checkbox" value={x.id} {...register("cfTechniqueFroid")} className="accent-[#00BFA6] w-4 h-4" />
-                                                        {x.label}
+                                                        <input type="checkbox" value={x.id} {...register("cfTechniqueFroid")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                        <FitText className="flex-1">{x.label}</FitText>
                                                     </label>
                                                 ))}
                                             </div>
                                         </div>
                                     </div>
                                     {/* Ligne 2 : Type de froid + Mode de diffusion */}
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
                                         {/* Type de froid */}
-                                        <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                            <div className="font-bold text-gray-900 mb-3">{t('f078')}</div>
+                                        <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                            <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f078')}</FitText></div>
                                             <div className="space-y-2">
                                                 {tGroup('CF_TYPE_FROID', CF_TYPE_FROID).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                        <input type="checkbox" value={x.id} {...register("cfTypeFroid")} className="accent-[#00BFA6] w-4 h-4" />
-                                                        {x.label}
+                                                        <input type="checkbox" value={x.id} {...register("cfTypeFroid")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                        <FitText className="flex-1">{x.label}</FitText>
                                                     </label>
                                                 ))}
                                             </div>
                                         </div>
                                         {/* Mode de diffusion */}
-                                        <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                            <div className="font-bold text-gray-900 mb-3">{t('f079')}</div>
+                                        <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                            <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f079')}</FitText></div>
                                             <div className="space-y-2">
                                                 {tGroup('CF_MODE_DIFFUSION', CF_MODE_DIFFUSION).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                        <input type="checkbox" value={x.id} {...register("cfModeDiffusion")} className="accent-[#00BFA6] w-4 h-4" />
-                                                        {x.label}
+                                                        <input type="checkbox" value={x.id} {...register("cfModeDiffusion")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                        <FitText className="flex-1">{x.label}</FitText>
                                                     </label>
                                                 ))}
                                             </div>
@@ -5662,10 +5685,10 @@ function DepositPageComponent() {
                             <section className="space-y-4 md:space-y-6">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Key className="h-5 w-5 text-[#00BFA6]" />{t('f080')}</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                                <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-5">
                                     {/* Mode de gestion */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f081')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f081')}</FitText></div>
                                         <div className="space-y-3">
                                             {tGroup('CF_MODE_GESTION', CF_MODE_GESTION).map((x) => (
                                                 <label key={x.id} className="flex items-start gap-2 cursor-pointer">
@@ -5679,8 +5702,8 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
                                     {/* Flexibilité d'espace */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f082')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f082')}</FitText></div>
                                         <div className="space-y-3">
                                             {tGroup('CF_FLEXIBILITE', CF_FLEXIBILITE).map((x) => (
                                                 <label key={x.id} className="flex items-start gap-2 cursor-pointer">
@@ -5694,13 +5717,13 @@ function DepositPageComponent() {
                                         </div>
                                     </div>
                                     {/* Durée d'engagement */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f083')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f083')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('CF_DUREE_ENGAGEMENT', CF_DUREE_ENGAGEMENT).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("cfDureeEngagement")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("cfDureeEngagement")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5720,9 +5743,9 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f084')}</h2>
                                 {/* Ligne 1 : Superficie / Altitude / Nb façades */}
-                                <div className={`grid grid-cols-1 gap-5 ${isTerrainAgricole ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-                                    {/* Surface terrain */}
-                                    <div>
+                                <div className={`grid grid-cols-2 gap-3 md:gap-5 items-end ${isTerrainAgricole ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+                                    {/* Surface terrain (toute la ligne sur mobile, sauf agricole où l'altitude est à côté) */}
+                                    <div className="min-w-0 col-span-2 md:col-span-1">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{isTerrainAgricole ? t('adSuperficie') : t('adLandArea')}</FitText></label>
                                         {isTerrainAgricole ? (
                                             <div className="relative">
@@ -5751,72 +5774,72 @@ function DepositPageComponent() {
                                             <input {...register("terrainAgricoleAltitude")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f367')} />
                                         </div>
                                     )}
-                                    {/* Nombre de façades */}
-                                    <div>
+                                    {/* Nombre de façades : 4 boutons sur toute la ligne sur mobile */}
+                                    <div className={cn("min-w-0", isTerrainAgricole ? "col-span-1" : "col-span-2 md:col-span-1")}>
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f087')}</FitText></label>
-                                        <div className="flex gap-3">
+                                        <div className="grid grid-cols-4 gap-2 md:flex md:gap-3">
                                             {[1, 2, 3, 4].map((n) => (
-                                                <label key={n} className="cursor-pointer">
+                                                <label key={n} className="cursor-pointer min-w-0">
                                                     <input type="radio" value={String(n)} {...register("facadesCount")} className="peer sr-only" />
-                                                    <div className="w-12 h-12 border-2 rounded-xl flex items-center justify-center font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{n}</div>
+                                                    <div className="w-full md:w-12 h-11 md:h-12 border-2 rounded-xl flex items-center justify-center font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{n}</div>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                 </div>
-                                {/* Reste des champs en 2 colonnes */}
-                                <div className="grid grid-cols-3 md:grid-cols-2 gap-3 md:gap-5 items-end">
+                                {/* Reste des champs en 2 colonnes (mobile compris) : longueur | largeur, puis topographie | statut */}
+                                <div className="grid grid-cols-2 gap-3 md:gap-5">
                                     {/* Longueur façade principale */}
-                                    <div>
+                                    <div className="min-w-0 self-end">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f088')}</FitText></label>
                                         <input {...register("terrainFacadeLength")} type="number" min="0" step="0.1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f368')} />
                                     </div>
                                     {/* Profondeur terrain */}
-                                    <div>
+                                    <div className="min-w-0 self-end">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f089')}</FitText></label>
                                         <input {...register("terrainDepth")} type="number" min="0" step="0.1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f369')} />
                                     </div>
                                     {/* Topographie */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f090')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f090')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_TOPOGRAPHIE', TERRAIN_TOPOGRAPHIE).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={x.id} {...register("terrainTopographie")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="radio" value={x.id} {...register("terrainTopographie")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Statut de la zone / Viabilité selon le type de terrain */}
                                     {isTerrainAgricole ? (
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-3">
-                                        <div className="font-bold text-gray-900">{t('f091')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-3">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f091')}</FitText></div>
                                         <div className="flex gap-x-4 gap-y-2 md:gap-6 flex-wrap">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value={"true" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4" onChange={() => setValue("terrainViabilise", true as any)} checked={terrainViabilise === true} />{t('f092')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value={"false" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4" onChange={() => setValue("terrainViabilise", false as any)} checked={terrainViabilise === false} />{t('f093')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value={"true" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4 shrink-0" onChange={() => setValue("terrainViabilise", true as any)} checked={terrainViabilise === true} /><FitText className="flex-1">{t('f092')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value={"false" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4 shrink-0" onChange={() => setValue("terrainViabilise", false as any)} checked={terrainViabilise === false} /><FitText className="flex-1">{t('f093')}</FitText></label>
                                         </div>
                                     </div>
                                     ) : isTerrainTouristique ? (
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-3">
-                                        <div className="font-bold text-gray-900">{t('f091')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-3">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f091')}</FitText></div>
                                         <div className="flex gap-x-4 gap-y-2 md:gap-6 flex-wrap">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value={"true" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4" onChange={() => setValue("terrainViabilise", true as any)} checked={terrainViabilise === true} />{t('f092')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value={"false" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4" onChange={() => setValue("terrainViabilise", false as any)} checked={terrainViabilise === false} />{t('f093')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value={"true" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4 shrink-0" onChange={() => setValue("terrainViabilise", true as any)} checked={terrainViabilise === true} /><FitText className="flex-1">{t('f092')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value={"false" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4 shrink-0" onChange={() => setValue("terrainViabilise", false as any)} checked={terrainViabilise === false} /><FitText className="flex-1">{t('f093')}</FitText></label>
                                         </div>
                                     </div>
                                     ) : (
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f094')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f094')}</FitText></div>
                                         <div className="space-y-2">
                                             {(propertyType === "TERRAIN_INDUSTRIEL" ? tGroup('TERRAIN_INDUSTRIEL_ZONE', TERRAIN_INDUSTRIEL_ZONE) : tGroup('TERRAIN_STATUT_ZONE', TERRAIN_STATUT_ZONE)).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("terrainStatutZone")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("terrainStatutZone")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5833,26 +5856,26 @@ function DepositPageComponent() {
                                 <div className="space-y-5">
                                     {/* Documents juridiques : uniquement pour la VENTE (retirés de la location de terrains) */}
                                     {transactionType === "SALE" && (
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f096')}</div>
-                                        <div className="flex flex-wrap gap-x-6 gap-y-2">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f096')}</FitText></div>
+                                        <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:flex md:flex-wrap md:gap-x-6">
                                             {tGroup('TERRAIN_DOCUMENTS', TERRAIN_DOCUMENTS).map((doc) => (
-                                                <label key={doc.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded-lg px-1 py-0.5">
+                                                <label key={doc.id} className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded-lg px-1 py-0.5 min-w-0">
                                                     <input type="checkbox" value={doc.id} {...register("terrainDocuments")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
-                                                    <span className="font-medium text-gray-700 text-sm whitespace-nowrap">{doc.label}</span>
+                                                    <FitText className="flex-1 font-medium text-gray-700 text-sm">{doc.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     )}
                                     {/* Viabilisation & Raccordements — masqué pour agricole et touristique (viabilité déjà dans Caractéristiques Physiques) */}
-                                    {!isTerrainAgricole && !isTerrainTouristique && <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-4">
-                                        <div className="font-bold text-gray-900">{t('f091')}</div>
+                                    {!isTerrainAgricole && !isTerrainTouristique && <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 space-y-4">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0"><FitText>{t('f091')}</FitText></div>
                                         <div className="flex gap-6">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value={"true" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4" onChange={() => setValue("terrainViabilise", true as any)} checked={terrainViabilise === true} />{t('f092')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value={"false" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4" onChange={() => setValue("terrainViabilise", false as any)} checked={terrainViabilise === false} />{t('f093')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value={"true" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4 shrink-0" onChange={() => setValue("terrainViabilise", true as any)} checked={terrainViabilise === true} /><FitText className="flex-1">{t('f092')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value={"false" as any} {...register("terrainViabilise")} className="accent-[#00BFA6] w-4 h-4 shrink-0" onChange={() => setValue("terrainViabilise", false as any)} checked={terrainViabilise === false} /><FitText className="flex-1">{t('f093')}</FitText></label>
                                         </div>
                                         {terrainViabilise === false && !isTerrainAgricole && !isTerrainTouristique && (
                                             <div>
@@ -5878,15 +5901,15 @@ function DepositPageComponent() {
                             <section className="space-y-6 order-2">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Leaf className="h-5 w-5 text-[#00BFA6]" />{t('f098')}</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
                                     {/* Vocation agricole */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f099')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f099')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_VOCATION', TERRAIN_AGRICOLE_VOCATION).map((v) => (
                                                 <label key={v.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={v.id} {...register("terrainAgricoleVocation")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {v.label}
+                                                    <input type="checkbox" value={v.id} {...register("terrainAgricoleVocation")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{v.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -5897,17 +5920,17 @@ function DepositPageComponent() {
                                         )}
                                     </div>
                                     {/* Ressources en eau */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f100')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f100')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_RESSOURCES_EAU', TERRAIN_AGRICOLE_RESSOURCES_EAU).filter(r => r.id !== "FORAGE").map((r) => (
                                                 <label key={r.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={r.id} {...register("terrainAgricoleRessourcesEau")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {r.label}
+                                                    <input type="checkbox" value={r.id} {...register("terrainAgricoleRessourcesEau")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{r.label}</FitText>
                                                 </label>
                                             ))}
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="checkbox" value="FORAGE" {...register("terrainAgricoleRessourcesEau")} className="accent-[#00BFA6] w-4 h-4" />{t('f101')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="checkbox" value="FORAGE" {...register("terrainAgricoleRessourcesEau")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f101')}</FitText></label>
                                         </div>
                                         {terrainAgricoleRessourcesEauList.includes("FORAGE") && (
                                             <div className="mt-3">
@@ -5916,86 +5939,86 @@ function DepositPageComponent() {
                                             </div>
                                         )}
                                     </div>
-                                    {/* Exposition */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f103')}</div>
-                                        <div className="grid grid-cols-3 sm:grid-cols-3 gap-2">
+                                    {/* Exposition (8 orientations : ligne entière sur mobile) */}
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0 col-span-2 md:col-span-1">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f103')}</FitText></div>
+                                        <div className="grid grid-cols-4 md:grid-cols-3 gap-2">
                                             {tGroup('TERRAIN_AGRICOLE_EXPOSITION', TERRAIN_AGRICOLE_EXPOSITION).map((e) => (
-                                                <label key={e.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={e.id} {...register("terrainAgricoleExposition")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {e.label}
+                                                <label key={e.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm">
+                                                    <input type="checkbox" value={e.id} {...register("terrainAgricoleExposition")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{e.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Ensoleillement */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f104')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f104')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_ENSOLEILLEMENT', TERRAIN_AGRICOLE_ENSOLEILLEMENT).map((e) => (
                                                 <label key={e.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={e.id} {...register("terrainAgricoleEnsoleillement")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {e.label}
+                                                    <input type="radio" value={e.id} {...register("terrainAgricoleEnsoleillement")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{e.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Nature du sol */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f105')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f105')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_NATURE_SOL', TERRAIN_AGRICOLE_NATURE_SOL).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleNatureSol")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleNatureSol")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Zone d'implantation — déplacée depuis Bâtiments */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f106')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f106')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_ZONE', TERRAIN_AGRICOLE_ZONE).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={x.id} {...register("terrainAgricoleZone")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="radio" value={x.id} {...register("terrainAgricoleZone")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Qualité de l'eau — juste avant Équipements hydrauliques */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f107')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f107')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_QUALITE_EAU', TERRAIN_AGRICOLE_QUALITE_EAU).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={x.id} {...register("terrainAgricoleQualiteEau")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="radio" value={x.id} {...register("terrainAgricoleQualiteEau")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* Équipements hydrauliques */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f108')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f108')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_EQUIPEMENT_HYDRAULIQUE', TERRAIN_AGRICOLE_EQUIPEMENT_HYDRAULIQUE).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleEquipementHydro")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleEquipementHydro")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
                                     {/* État actuel du terrain */}
-                                    <div className="md:col-span-2 bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f109')}</div>
+                                    <div className="md:col-span-2 bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f109')}</FitText></div>
                                         <div className="flex gap-x-4 gap-y-2 md:gap-6 flex-wrap">
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value="VIDE" {...register("terrainAgricoleEtatCulture")} className="accent-[#00BFA6] w-4 h-4" />{t('f110')}</label>
-                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                <input type="radio" value="EXPLOITE" {...register("terrainAgricoleEtatCulture")} className="accent-[#00BFA6] w-4 h-4" />{t('f111')}</label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value="VIDE" {...register("terrainAgricoleEtatCulture")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f110')}</FitText></label>
+                                            <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900 min-w-0 text-sm md:text-base">
+                                                <input type="radio" value="EXPLOITE" {...register("terrainAgricoleEtatCulture")} className="accent-[#00BFA6] w-4 h-4 shrink-0" /><FitText className="flex-1">{t('f111')}</FitText></label>
                                         </div>
                                     </div>
                                 </div>
@@ -6005,25 +6028,25 @@ function DepositPageComponent() {
                             <section className="space-y-6 order-4">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Navigation className="h-5 w-5 text-[#00BFA6]" />{t('f112')}</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f113')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f113')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_ACCES', TERRAIN_AGRICOLE_ACCES).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleAcces")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleAcces")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f114')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f114')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_ACCES_LOURDS', TERRAIN_AGRICOLE_ACCES_LOURDS).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleAccesLourds")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleAccesLourds")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -6035,25 +6058,25 @@ function DepositPageComponent() {
                             <section className="space-y-6 order-5">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Home className="h-5 w-5 text-[#00BFA6]" />{t('f115')}</h2>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f116')}</div>
+                                <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f116')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_CONSTRUCTIONS', TERRAIN_AGRICOLE_CONSTRUCTIONS).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleConstructions")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="checkbox" value={x.id} {...register("terrainAgricoleConstructions")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f117')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f117')}</FitText></div>
                                         <div className="space-y-2">
                                             {tGroup('TERRAIN_AGRICOLE_CLOTURE', TERRAIN_AGRICOLE_CLOTURE).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={x.id} {...register("terrainAgricoleCloture")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="radio" value={x.id} {...register("terrainAgricoleCloture")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -6070,15 +6093,15 @@ function DepositPageComponent() {
                                     <Palmtree className="h-5 w-5 text-[#00BFA6]" />{t('f118')}</h2>
                                 <div className="space-y-5">
                                     {/* ZET + PAT */}
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                                        <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
+                                    <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                        <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
                                             <div className="font-bold text-gray-900 mb-1">{t('f119')}</div>
                                             <div className="text-xs text-gray-500 mb-3">{t('f120')}</div>
                                             <div className="space-y-2">
                                                 {tGroup('TERRAIN_TOURISTIQUE_ZET', TERRAIN_TOURISTIQUE_ZET).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                        <input type="radio" value={x.id} {...register("terrainTouristiqueZet")} className="accent-[#00BFA6] w-4 h-4" />
-                                                        {x.label}
+                                                        <input type="radio" value={x.id} {...register("terrainTouristiqueZet")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                        <FitText className="flex-1">{x.label}</FitText>
                                                     </label>
                                                 ))}
                                             </div>
@@ -6088,28 +6111,28 @@ function DepositPageComponent() {
                                                 </div>
                                             )}
                                         </div>
-                                        <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
+                                        <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
                                             <div className="font-bold text-gray-900 mb-1">{t('f121')}</div>
                                             <div className="text-xs text-gray-500 mb-3">{t('f122')}</div>
                                             <div className="space-y-2">
                                                 {tGroup('TERRAIN_TOURISTIQUE_PAT', TERRAIN_TOURISTIQUE_PAT).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                        <input type="radio" value={x.id} {...register("terrainTouristiquePat")} className="accent-[#00BFA6] w-4 h-4" />
-                                                        {x.label}
+                                                        <input type="radio" value={x.id} {...register("terrainTouristiquePat")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                        <FitText className="flex-1">{x.label}</FitText>
                                                     </label>
                                                 ))}
                                             </div>
                                         </div>
                                     </div>
                                     {/* Classification de la zone */}
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl">
-                                        <div className="font-bold text-gray-900 mb-3">{t('f123')}</div>
+                                    <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
+                                        <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f123')}</FitText></div>
                                         <div className="text-xs text-gray-500 mb-3">{t('f124')}</div>
                                         <div className="grid grid-cols-3 md:grid-cols-2 gap-2">
                                             {tGroup('TERRAIN_TOURISTIQUE_ZONE', TERRAIN_TOURISTIQUE_ZONE).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
-                                                    <input type="radio" value={x.id} {...register("terrainTouristiqueZone")} className="accent-[#00BFA6] w-4 h-4" />
-                                                    {x.label}
+                                                    <input type="radio" value={x.id} {...register("terrainTouristiqueZone")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
+                                                    <FitText className="flex-1">{x.label}</FitText>
                                                 </label>
                                             ))}
                                         </div>
@@ -6161,17 +6184,17 @@ function DepositPageComponent() {
                                 </div>
                                 <div>
                                     <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f132')}</FitText></label>
-                                    <div className="grid grid-cols-3 md:grid-cols-3 gap-3">
+                                    {/* Liste déroulante (les 3 cartes débordaient de l'écran sur mobile) ; description de l'état choisi dessous */}
+                                    <SelectMenu {...register("immeubleEtatGlobal")} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium text-gray-900">
+                                        <option value="">{t('f042')}</option>
                                         {tGroup('IMMEUBLE_ETAT_GLOBAL', IMMEUBLE_ETAT_GLOBAL).map((eg) => (
-                                            <label key={eg.id} className="flex items-start gap-3 cursor-pointer p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6]/40 bg-white">
-                                                <input type="radio" value={eg.id} {...register("immeubleEtatGlobal")} className="accent-[#00BFA6] w-4 h-4 mt-1 shrink-0" />
-                                                <div>
-                                                    <div className="min-w-0 font-bold text-gray-900 text-sm"><FitText>{eg.label}</FitText></div>
-                                                    <div className="text-xs text-gray-500 mt-0.5">{eg.desc}</div>
-                                                </div>
-                                            </label>
+                                            <option key={eg.id} value={eg.id}>{eg.label}</option>
                                         ))}
-                                    </div>
+                                    </SelectMenu>
+                                    {(() => {
+                                        const sel = tGroup('IMMEUBLE_ETAT_GLOBAL', IMMEUBLE_ETAT_GLOBAL).find((eg) => eg.id === watch("immeubleEtatGlobal"))
+                                        return sel?.desc ? <p className="mt-2 text-xs md:text-sm text-gray-500">{sel.desc}</p> : null
+                                    })()}
                                 </div>
                             </section>
 
@@ -6209,12 +6232,7 @@ function DepositPageComponent() {
                                                 <label key={a.id} className="flex items-center gap-2 cursor-pointer">
                                                     <input type="radio" value={a.id} {...register("immeubleTypeAcces")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
                                                     <span className="font-medium text-gray-700 text-sm">{a.label}</span>
-                                                    <div className="relative group">
-                                                        <Info className="h-4 w-4 text-gray-400 hover:text-gray-600 cursor-help" />
-                                                        <div className="absolute start-0 bottom-6 z-20 hidden group-hover:block w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-lg whitespace-normal pointer-events-none">
-                                                            {a.desc}
-                                                        </div>
-                                                    </div>
+                                                    <InfoTip text={a.desc} />
                                                 </label>
                                             ))}
                                         </div>
@@ -6499,20 +6517,20 @@ function DepositPageComponent() {
                                         <input {...register("outdoorParking")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f359')} />
                                     </div>
                                 </div>
-                                {/* Ligne 3 : façades + sous-sol */}
-                                <div className="grid grid-cols-3 md:grid-cols-2 gap-3 md:gap-5 items-end">
-                                    <div>
+                                {/* Ligne 3 : façades + sous-sol (l'un sous l'autre sur mobile : ils se chevauchaient) */}
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5 items-end">
+                                    <div className="min-w-0">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f087')}</FitText></label>
-                                        <div className="flex gap-3">
+                                        <div className="grid grid-cols-4 gap-2 md:flex md:gap-3">
                                             {[1,2,3,4].map((n) => (
-                                                <label key={n} className="cursor-pointer">
+                                                <label key={n} className="cursor-pointer min-w-0">
                                                     <input type="radio" value={String(n)} {...register("blocFacades")} className="peer sr-only" />
-                                                    <div className="w-12 h-12 border-2 rounded-xl flex items-center justify-center font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{n}</div>
+                                                    <div className="w-full md:w-12 h-11 md:h-12 border-2 rounded-xl flex items-center justify-center font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{n}</div>
                                                 </label>
                                             ))}
                                         </div>
                                     </div>
-                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl space-y-3">
+                                    <div className="bg-white border-2 border-gray-200 p-3 md:p-4 rounded-xl flex items-center justify-between gap-4 md:block md:space-y-3 min-w-0">
                                         <div className="font-bold text-gray-900">{t('f159')}</div>
                                         <div className="flex gap-6">
                                             <label className="flex items-center gap-2 cursor-pointer font-medium text-gray-700">
@@ -6835,11 +6853,11 @@ function DepositPageComponent() {
                                             <>
                                             <div className="min-w-0">
                                                 <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f196')} <span className="text-red-500">*</span></FitText></label>
-                                                <div className="grid grid-cols-2 sm:grid-cols-2 gap-3 md:gap-4">
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4">
                                                     {BUILDING_TYPOLOGY_MODES.map((m) => (
                                                         <label key={m.id} className="cursor-pointer">
                                                             <input type="radio" value={m.id} {...register("buildingTypologyMode")} className="peer sr-only" />
-                                                            <div className="min-w-0 w-full min-h-[64px] flex items-center justify-center px-4 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 text-center whitespace-normal leading-snug">
+                                                            <div className="min-w-0 w-full min-h-[48px] md:min-h-[64px] flex items-center justify-center px-3 md:px-4 py-2.5 md:py-3 border-2 border-gray-300 rounded-xl font-bold text-xs md:text-base text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 text-center whitespace-normal leading-snug">
                                                                 <FitText>{optLabel('BUILDING_TYPOLOGY_MODES', m)}</FitText>
                                                             </div>
                                                         </label>
@@ -6896,13 +6914,14 @@ function DepositPageComponent() {
                                                             />
                                                             {errors.buildingTotalApartments && <p className="text-red-500 text-xs mt-1">{errors.buildingTotalApartments.message as any}</p>}
                                                         </div>
-                                                        <div className="min-w-0">
+                                                        {/* Surface : ligne entière sur mobile */}
+                                                        <div className="min-w-0 col-span-3 lg:col-span-1">
                                                             <label className="block text-xs font-bold text-gray-900 mb-1"><FitText>{t('adSurface')} <span className="text-red-500">*</span></FitText></label>
                                                             <div className="grid grid-cols-2 sm:grid-cols-2 gap-2 p-1 border-2 border-gray-200 rounded-lg bg-white">
                                                                 {BUILDING_SURFACE_MODES.map((m) => (
                                                                     <label key={m.id} className="cursor-pointer">
                                                                         <input type="radio" value={m.id} {...register("buildingSurfaceMode")} className="peer sr-only" />
-                                                                        <div className="min-w-0 w-full px-2 py-2 rounded-md text-[11px] font-bold text-gray-700 peer-checked:bg-[#00BFA6] peer-checked:text-white transition-colors text-center leading-tight">
+                                                                        <div className="min-w-0 w-full px-2 py-2 rounded-md text-xs lg:text-[11px] font-bold text-gray-700 peer-checked:bg-[#00BFA6] peer-checked:text-white transition-colors text-center leading-tight">
                                                                             <FitText>{optLabel('BUILDING_SURFACE_MODES', m)}</FitText>
                                                                         </div>
                                                                     </label>
@@ -6933,7 +6952,8 @@ function DepositPageComponent() {
 
                                             {buildingTypologyMode === "DIFFERENTES" && (
                                                 <div className="flex flex-col gap-5">
-                                                    <div className="grid grid-cols-3 md:grid-cols-3 gap-3 md:gap-5 items-end">
+                                                    {/* Mobile : étages + nombre d'appartements côte à côte, styles d'appartement sur toute la ligne */}
+                                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-3 md:gap-5 items-end">
                                                         <div className="min-w-0">
                                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('adImmFloorsCount')} <span className="text-red-500">*</span></FitText></label>
                                                             <input 
@@ -6958,13 +6978,13 @@ function DepositPageComponent() {
                                                             />
                                                             {errors.buildingTotalApartments && <p className="text-red-500 text-xs mt-1">{errors.buildingTotalApartments.message as any}</p>}
                                                         </div>
-                                                        <div className="min-w-0">
+                                                        <div className="min-w-0 col-span-2 md:col-span-1">
                                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('adAptStyle')} <span className="text-red-500">*</span></FitText></label>
                                                             <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:gap-3 max-md:[&>label>div]:h-full max-md:[&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs max-md:[&>label]:min-w-0 max-md:[&>label]:px-2 max-md:[&>label]:text-xs">
                                                                 {BUILDING_APARTMENT_STYLES.map((s) => (
                                                                     <label key={s.id} className="cursor-pointer">
                                                                         <input type="checkbox" value={s.id} {...register("buildingApartmentStyle")} className="peer sr-only" />
-                                                                        <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
+                                                                        <div className="min-w-0 w-full px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
                                                                             <FitText>{optLabel('BUILDING_APARTMENT_STYLES', s)}</FitText>
                                                                         </div>
                                                                     </label>
@@ -6976,11 +6996,11 @@ function DepositPageComponent() {
 
                                                     <div className="min-w-0">
                                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('adTypologies')} <span className="text-red-500">*</span></FitText></label>
-                                                        <div className="flex gap-3 flex-wrap">
+                                                        <div className="grid grid-cols-4 gap-2 md:flex md:gap-3 md:flex-wrap">
                                                             {BUILDING_APARTMENT_TYPOLOGIES.map((t) => (
-                                                                <label key={t.id} className="cursor-pointer">
+                                                                <label key={t.id} className="cursor-pointer min-w-0">
                                                                     <input type="checkbox" value={t.id} {...register("buildingApartmentTypologies")} className="peer sr-only" />
-                                                                    <div className="min-w-0 px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
+                                                                    <div className="min-w-0 px-2 md:px-4 py-2 border-2 border-gray-200 rounded-full text-sm font-bold text-gray-700 text-center peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white hover:border-gray-300">
                                                                         <FitText>{t.label}</FitText>
                                                                     </div>
                                                                 </label>
@@ -7089,13 +7109,17 @@ function DepositPageComponent() {
                                         </div>
                                     ) : (
                                         <>
+                                            {/* Villa (vente et location) : une seule grille. Mobile : Typologie + Nombre d'étages (2 colonnes),
+                                                puis Surface terrain + Surface bâtie + État général, puis Façades + Garage + Stationnement.
+                                                Ordinateur : 4 colonnes comme avant. */}
+                                            <div className={unifiedGrid ? "grid grid-cols-12 md:grid-cols-4 gap-x-3 gap-y-5 md:gap-5 items-end" : "flex flex-col gap-5"}>
                                             {/* Row 1 */}
-                                            <div className={cn(
+                                            <div className={unifiedGrid ? "contents" : cn(
                                                 "grid grid-cols-3 gap-3 md:gap-5 items-end",
-                                                (propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE" || isSaleParticulierApartment || isSaleParticulierNiveauVilla) ? "md:grid-cols-4" : "md:grid-cols-3"
+                                                (propertyType === "VILLA" || (propertyType as string) === "VILLA_COMMERCIALE" || isSaleParticulierApartment || isSaleParticulierNiveauVilla) ? "md:grid-cols-4" : "md:grid-cols-3"
                                             )}>
                                                 {!(propertyType === "VILLA" && isSaleVillaDemolition) && (
-                                                    <div className="min-w-0">
+                                                    <div className={cn("min-w-0", gSpan(0))}>
                                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f196')} <span className="text-red-500">*</span></FitText></label>
                                                         <div className="flex items-center gap-2" dir="ltr">
                                                             <span className="font-bold text-gray-700 text-lg">F</span>
@@ -7116,7 +7140,7 @@ function DepositPageComponent() {
                                                     </div>
                                                 )}
 
-                                                <div className="min-w-0">
+                                                <div className={cn("min-w-0", gSpan(1))}>
                                                     <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{(propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") ? t('f139') : t('adFloor')} <span className="text-red-500">*</span></FitText></label>
                                                     <div className="flex items-center gap-2">
                                                         {(propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") && (
@@ -7147,7 +7171,7 @@ function DepositPageComponent() {
 
                                                 {(propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") ? (
                                                     <>
-                                                        <div className="min-w-0">
+                                                        <div className={cn("min-w-0", gSpan(2))}>
                                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f040')} <span className="text-red-500">*</span></FitText></label>
                                                             <input 
                                                                 {...register("landArea")} 
@@ -7159,7 +7183,7 @@ function DepositPageComponent() {
                                                             />
                                                             {errors.landArea && <p className="text-red-500 text-xs mt-1">{errors.landArea.message}</p>}
                                                         </div>
-                                                        <div className="min-w-0">
+                                                        <div className={cn("min-w-0", gSpan(3))}>
                                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f138')} <span className="text-red-500">*</span></FitText></label>
                                                             <input 
                                                                 {...register("builtArea")} 
@@ -7172,7 +7196,7 @@ function DepositPageComponent() {
                                                             {errors.builtArea && <p className="text-red-500 text-xs mt-1">{errors.builtArea.message}</p>}
                                                         </div>
                                                         {isSaleVillaDemolition && (
-                                                            <div className="min-w-0">
+                                                            <div className={cn("min-w-0", gSpan(4))}>
                                                                 <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f087')}</FitText></label>
                                                                 <input
                                                                     {...register("facadesCount")}
@@ -7188,7 +7212,7 @@ function DepositPageComponent() {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <div className="min-w-0">
+                                                        <div className={cn("min-w-0", gSpan(5))}>
                                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f020')} <span className="text-red-500">*</span></FitText></label>
                                                             <input 
                                                                 {...register("area")} 
@@ -7201,7 +7225,7 @@ function DepositPageComponent() {
                                                             {errors.area && <p className="text-red-500 text-xs mt-1">{errors.area.message as any}</p>}
                                                         </div>
                                                         {(isSaleParticulierApartment || isSaleParticulierNiveauVilla) && (
-                                                            <div className="min-w-0">
+                                                            <div className={cn("min-w-0", gSpan(6))}>
                                                                 <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f087')}</FitText></label>
                                                                 <input
                                                                     {...register("facadesCount")}
@@ -7219,11 +7243,11 @@ function DepositPageComponent() {
                                             </div>
 
                                             {/* Row 2: État Général, Garage, Stationnement */}
-                                            <div className={cn(
+                                            <div className={unifiedGrid ? "contents" : cn(
                                                 "grid grid-cols-3 gap-3 md:gap-5 items-end",
-                                                (propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") ? (isSaleVillaDemolition ? "md:grid-cols-1" : "md:grid-cols-4") : "md:grid-cols-3"
+                                                (propertyType === "VILLA" || (propertyType as string) === "VILLA_COMMERCIALE") ? (isSaleVillaDemolition ? "md:grid-cols-1" : "md:grid-cols-4") : "md:grid-cols-3"
                                             )}>
-                                                <div className="min-w-0">
+                                                <div className={cn("min-w-0", gSpan(7))}>
                                                     <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f177')}</FitText></label>
                                                     <SelectMenu {...register("state")} className="w-full p-2 border-2 border-gray-300 rounded-lg bg-white focus:ring-2 focus:ring-[#00BFA6] focus:border-[#00BFA6] font-medium text-gray-900 text-base">
                                                         <option value="">{t('f042')}</option>
@@ -7232,7 +7256,7 @@ function DepositPageComponent() {
                                                     {errors.state && <p className="text-red-500 text-xs mt-1">{errors.state.message}</p>}
                                                 </div>
                                                 {(propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") && !isSaleVillaDemolition && (
-                                                    <div className="min-w-0">
+                                                    <div className={cn("min-w-0", gSpan(8))}>
                                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f087')}</FitText></label>
                                                         <input
                                                             {...register("facadesCount")}
@@ -7246,7 +7270,7 @@ function DepositPageComponent() {
                                                     </div>
                                                 )}
                                                 {(!["VILLA", "VILLA_COMMERCIALE"].includes(propertyType) || !isSaleVillaDemolition) && (
-                                                    <div className="min-w-0">
+                                                    <div className={cn("min-w-0", gSpan(9))}>
                                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f157')}</FitText></label>
                                                         <input
                                                             {...register("parkingCount")}
@@ -7260,7 +7284,7 @@ function DepositPageComponent() {
                                                     </div>
                                                 )}
                                                 {(!["VILLA", "VILLA_COMMERCIALE"].includes(propertyType) || !isSaleVillaDemolition) && (
-                                                    <div className="min-w-0">
+                                                    <div className={cn("min-w-0", gSpan(10))}>
                                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f158')}</FitText></label>
                                                         <input 
                                                             {...register("outdoorParking")} 
@@ -7273,6 +7297,7 @@ function DepositPageComponent() {
                                                         {errors.outdoorParking && <p className="text-red-500 text-xs mt-1">{errors.outdoorParking.message}</p>}
                                                     </div>
                                                 )}
+                                            </div>
                                             </div>
                                         </>
                                     )}
@@ -7288,7 +7313,7 @@ function DepositPageComponent() {
                                     {/* Environnement — choix multiple, commun à tous les types de biens d'habitation */}
                                     <div>
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f179')}</FitText></label>
-                                        <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:gap-4 max-md:[&>label>div]:h-full max-md:[&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs max-md:[&>label]:min-w-0 max-md:[&>label]:px-2 max-md:[&>label]:text-xs">
+                                        <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:gap-4 max-md:[&>label>div]:h-full max-md:[&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs max-md:[&>label>div]:w-full max-md:[&>label]:min-w-0 max-md:[&>label]:text-xs">
                                             {APARTMENT_LIFESTYLE_TYPES.map((u) => (
                                                 <label key={u.id} className="cursor-pointer">
                                                     <input type="checkbox" value={u.id} {...register("buildingUsageTypes")} className="peer sr-only" />
@@ -7304,19 +7329,13 @@ function DepositPageComponent() {
                                     {(propertyType === "VILLA" || propertyType === "VILLA_COMMERCIALE") && (
                                         <div>
                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f180')}</FitText></label>
-                                            <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:gap-4 max-md:[&>label>div]:h-full max-md:[&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs max-md:[&>label]:min-w-0 max-md:[&>label]:px-2 max-md:[&>label]:text-xs">
+                                            <div className="grid grid-cols-2 gap-2 md:gap-4 md:max-w-3xl [&>label>div]:h-full [&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs">
                                                 {USAGE_TYPES.map((u) => (
-                                                    <label key={u.id} className="cursor-pointer group relative">
+                                                    <label key={u.id} className="cursor-pointer group relative min-w-0">
                                                         <input type="radio" value={u.id} {...register("usageType")} className="peer sr-only" />
                                                         <div className="min-w-0 px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
                                                             <FitText>{optLabel('USAGE_TYPES', u)}</FitText>
-                                                            <div className="relative group/info ms-1">
-                                                                <Info className="h-4 w-4 text-gray-400 hover:text-[#00BFA6]" />
-                                                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover/info:opacity-100 transition-opacity pointer-events-none z-50 text-center font-normal">
-                                                                    {optDesc('USAGE_TYPES', u)}
-                                                                    <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-gray-900"></div>
-                                                                </div>
-                                                            </div>
+                                                            <InfoTip text={optDesc('USAGE_TYPES', u)} className="ms-1" />
                                                         </div>
                                                     </label>
                                                 ))}
@@ -7329,19 +7348,13 @@ function DepositPageComponent() {
                                     {(propertyType === "NIVEAU_VILLA" || propertyType === "NIVEAU_VILLA_COMMERCIAL") && (
                                         <div>
                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f181')}</FitText></label>
-                                            <div className="grid grid-cols-3 gap-2 md:flex md:flex-wrap md:gap-4 max-md:[&>label>div]:h-full max-md:[&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs max-md:[&>label]:min-w-0 max-md:[&>label]:px-2 max-md:[&>label]:text-xs">
+                                            <div className="grid grid-cols-2 gap-2 md:gap-4 md:max-w-3xl [&>label>div]:h-full [&>label>div]:justify-center max-md:[&>label>div]:text-center max-md:[&>label>div]:px-2 max-md:[&>label>div]:py-2.5 max-md:[&>label>div]:text-xs">
                                                 {ENTRY_ACCESS_TYPES.map((u) => (
-                                                    <label key={u.id} className="cursor-pointer group relative">
+                                                    <label key={u.id} className="cursor-pointer group relative min-w-0">
                                                         <input type="radio" value={u.id} {...register("usageType")} className="peer sr-only" />
                                                         <div className="min-w-0 px-6 py-3 border-2 border-gray-300 rounded-xl font-bold text-gray-900 peer-checked:border-[#00BFA6] peer-checked:bg-[#00BFA6]/10 peer-checked:text-[#00BFA6] transition-all bg-white shadow-sm hover:border-gray-400 flex items-center gap-2">
                                                             <FitText>{optLabel('ENTRY_ACCESS_TYPES', u)}</FitText>
-                                                            <div className="relative group/info ms-1">
-                                                                <Info className="h-4 w-4 text-gray-400 hover:text-[#00BFA6]" />
-                                                                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover/info:opacity-100 transition-opacity pointer-events-none z-50 text-center font-normal">
-                                                                    {optDesc('ENTRY_ACCESS_TYPES', u)}
-                                                                    <div className="absolute top-full left-1/2 -translate-x-1/2 border-8 border-transparent border-t-gray-900"></div>
-                                                                </div>
-                                                            </div>
+                                                            <InfoTip text={optDesc('ENTRY_ACCESS_TYPES', u)} className="ms-1" />
                                                         </div>
                                                     </label>
                                                 ))}
@@ -7460,13 +7473,7 @@ function DepositPageComponent() {
                                                 <label key={k.id} className="flex items-center gap-1.5 md:gap-2 cursor-pointer bg-white px-2 py-2.5 md:p-3 border-2 border-gray-200 rounded-xl hover:border-[#00BFA6] transition-colors flex-1 justify-center relative group min-w-0 md:min-w-[140px]">
                                                     <input type="radio" value={k.id} {...register("kitchenType")} className="accent-[#00BFA6] w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" /> 
                                                     <FitText className="text-xs md:text-sm font-bold text-gray-900">{optLabel('KITCHEN_TYPES', k)}</FitText>
-                                                    <div className="relative group/info ms-1 hidden md:block shrink-0">
-                                                        <Info className="h-4 w-4 text-gray-400 hover:text-[#00BFA6]" />
-                                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-gray-900 text-white text-xs rounded-lg shadow-xl opacity-0 group-hover/info:opacity-100 transition-opacity pointer-events-none z-50 font-normal text-start">
-                                                            {optDesc('KITCHEN_TYPES', k)}
-                                                            <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-gray-900"></div>
-                                                        </div>
-                                                    </div>
+                                                    <InfoTip text={optDesc('KITCHEN_TYPES', k)} className="ms-1 hidden md:inline-flex" />
                                                 </label>
                                             ))}
                                         </div>
@@ -9898,11 +9905,11 @@ function DepositPageComponent() {
                                     <h3 className="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2">
                                         <MapPin className="text-[#00BFA6]" />{t('f065')}</h3>
                                     <div className="space-y-6 bg-gray-50 p-4 md:p-6 rounded-xl border border-gray-200">
-                                        {/* Wilaya, Commune, Quartier - Inline */}
-                                        <div className="flex flex-col md:flex-row gap-4">
-                                            <div className="flex-1">
+                                        {/* Wilaya, Commune, Quartier sur une seule ligne, y compris sur mobile (le lien Maps garde sa ligne entière) */}
+                                        <div className="grid grid-cols-3 gap-2 md:flex md:flex-row md:gap-4">
+                                            <div className="min-w-0 md:flex-1">
                                                 <label className="block text-xs md:text-sm font-bold text-gray-700 mb-1 md:mb-2"><FitText>{t('f336')}</FitText></label>
-                                                <SelectMenu {...register("city")} className="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#00BFA6] outline-none transition-all text-gray-900 bg-white">
+                                                <SelectMenu {...register("city")} className="w-full px-2.5 py-3 md:p-4 text-sm md:text-base border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#00BFA6] outline-none transition-all text-gray-900 bg-white">
                                                     <option value="">{t('f337')}</option>
                                                     {WILAYAS.map((wilaya) => (
                                                         <option key={wilaya.id} value={wilaya.name}>{wilaya.code} - {geoName(wilaya)}</option>
@@ -9911,9 +9918,9 @@ function DepositPageComponent() {
                                                 {errors.city && <p className="text-red-500 text-sm mt-1">{errors.city.message}</p>}
                                             </div>
 
-                                            <div className="flex-1">
+                                            <div className="min-w-0 md:flex-1">
                                                 <label className="block text-xs md:text-sm font-bold text-gray-700 mb-1 md:mb-2"><FitText>{t('f338')}</FitText></label>
-                                                <SelectMenu {...register("commune")} disabled={!selectedCity} className="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#00BFA6] outline-none transition-all text-gray-900 bg-white disabled:bg-gray-100 disabled:text-gray-400">
+                                                <SelectMenu {...register("commune")} disabled={!selectedCity} className="w-full px-2.5 py-3 md:p-4 text-sm md:text-base border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#00BFA6] outline-none transition-all text-gray-900 bg-white disabled:bg-gray-100 disabled:text-gray-400">
                                                     <option value="">{t('f337')}</option>
                                                     {filteredCommunes.map((commune) => (
                                                         <option key={commune.id} value={commune.name}>{geoName(commune)}</option>
@@ -9922,9 +9929,9 @@ function DepositPageComponent() {
                                                 {errors.commune && <p className="text-red-500 text-sm mt-1">{errors.commune.message}</p>}
                                             </div>
 
-                                            <div className="flex-[2]">
+                                            <div className="min-w-0 md:flex-[2]">
                                                 <label className="block text-xs md:text-sm font-bold text-gray-700 mb-1 md:mb-2"><FitText>{t('f339')}</FitText></label>
-                                                <input {...register("address")} type="text" className="w-full p-4 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#00BFA6] outline-none transition-all text-gray-900 bg-white" placeholder={t('f409')} />
+                                                <input {...register("address")} type="text" className="w-full px-2.5 py-3 md:p-4 text-sm md:text-base border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#00BFA6] outline-none transition-all text-gray-900 bg-white" placeholder={t('f409')} />
                                                 {errors.address && <p className="text-red-500 text-sm mt-1">{errors.address.message}</p>}
                                             </div>
                                         </div>
@@ -9989,41 +9996,40 @@ function DepositPageComponent() {
                                                             className="w-full h-full object-cover" 
                                                         />
                                                         
-                                                        {/* Actions Overlay */}
-                                                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 [@media(hover:none)]:bg-gradient-to-t [@media(hover:none)]:from-black/60 [@media(hover:none)]:to-transparent [@media(hover:none)]:justify-end transition-opacity flex flex-col items-center justify-center gap-1.5 md:gap-2 p-1.5 md:p-2">
-                                                            <button
-                                                                onClick={() => { setMainPhoto(file); setMainVideo(null) }}
-                                                                className={cn(
-                                                                    "px-2 py-1 rounded-md text-[10px] font-bold w-full transition-colors",
-                                                                    mainPhoto === file ? "bg-[#00BFA6] text-white" : "bg-white text-gray-900 hover:bg-gray-100"
-                                                                )}
-                                                            >
-                                                                {mainPhoto === file ? t('adCover') : t('adSetCover')}
-                                                            </button>
-                                                            
-                                                            <div className="flex gap-2 w-full">
-                                                                <button 
-                                                                    onClick={() => rotateImage(file)}
-                                                                    className="flex-1 bg-white/20 hover:bg-white/40 text-white rounded-lg p-1.5 flex items-center justify-center transition-colors"
-                                                                    title={t('f411')}
-                                                                >
-                                                                    <RotateCw className="h-3 w-3" />
-                                                                </button>
-                                                                <button 
-                                                                    onClick={() => removeFile(idx)}
-                                                                    className="flex-1 bg-red-500/80 hover:bg-red-600 text-white rounded-lg p-1.5 flex items-center justify-center transition-colors"
-                                                                    title={t('f412')}
-                                                                >
-                                                                    <X className="h-3 w-3" />
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                        
-                                                        {mainPhoto === file && (
-                                                            <div className="absolute top-2 left-2 bg-[#00BFA6] text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm">
-                                                                {t('depMainBadge')}
-                                                            </div>
-                                                        )}
+                                                        {/* Actions en petites pastilles dans les coins : la photo reste entièrement
+                                                            visible (avant, le bouton « Définir couverture » couvrait l'image sur mobile). */}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => { setMainPhoto(file); setMainVideo(null) }}
+                                                            title={mainPhoto === file ? t('adCover') : t('adSetCover')}
+                                                            aria-label={mainPhoto === file ? t('adCover') : t('adSetCover')}
+                                                            aria-pressed={mainPhoto === file}
+                                                            className={cn(
+                                                                "absolute top-1 left-1 h-7 flex items-center gap-1 rounded-full shadow-sm transition-colors",
+                                                                mainPhoto === file ? "bg-[#00BFA6] text-white px-2" : "w-7 justify-center bg-white/90 text-gray-700 hover:bg-white"
+                                                            )}
+                                                        >
+                                                            <Star className={cn("h-3.5 w-3.5 shrink-0", mainPhoto === file && "fill-current")} />
+                                                            {mainPhoto === file && <span className="text-[10px] font-bold leading-none hidden sm:inline">{t('depMainBadge')}</span>}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => removeFile(idx)}
+                                                            title={t('f412')}
+                                                            aria-label={t('f412')}
+                                                            className="absolute top-1 right-1 h-7 w-7 flex items-center justify-center rounded-full bg-red-500/90 hover:bg-red-600 text-white shadow-sm"
+                                                        >
+                                                            <X className="h-3.5 w-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => rotateImage(file)}
+                                                            title={t('f411')}
+                                                            aria-label={t('f411')}
+                                                            className="absolute bottom-1 right-1 h-7 w-7 flex items-center justify-center rounded-full bg-black/55 hover:bg-black/75 text-white shadow-sm"
+                                                        >
+                                                            <RotateCw className="h-3.5 w-3.5" />
+                                                        </button>
                                                     </div>
                                                 ))}
                                             </div>

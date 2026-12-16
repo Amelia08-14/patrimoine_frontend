@@ -118,7 +118,12 @@
       "registeredMessageEmail": "To activate it, click the link we just sent to <b>{email}</b>. You can then log in below.",
       "registeredMessage": "To activate it, click the link we just sent you by email. You can then log in below.",
       "registeredProNote": "Once activated, remember to complete your business profile (commercial register, agreement, tax IDs...): it will be reviewed by our team before you can post a listing.",
-      "registeredSpamHint": "Can't find the email? Check your spam folder."
+      "registeredSpamHint": "Can't find the email? Check your spam folder.",
+      "registeredSentTo": "Activation link sent to:",
+      "registeredSentGeneric": "An activation link has been sent to you by email.",
+      "registeredStep1": "Open the email and click \"Activate my account\".",
+      "registeredStep2": "Come back here and log in.",
+      "registeredStepPro": "Complete your business profile (commercial register, agreement, tax IDs). Our team reviews it before your first listing."
     },
     "activate": {
       "loading": "Activating your account...",
@@ -1075,6 +1080,10 @@
     "saving": "Saving...",
     "saveChanges": "Save changes",
     "updateSuccess": "Profile updated successfully!",
+    "updateSavedTitle": "Changes saved",
+    "updateSavedText": "Your profile is up to date.",
+    "updatePendingText": "They have been sent to our team for approval. Until then, you cannot publish listings or searches. You will be notified once approved.",
+    "updateErrorTitle": "Could not save",
     "updateError": "An error occurred while updating",
     "updatePendingValidation": "Your changes have been saved and sent to the administrator for approval. Until then, your account can no longer publish listings or searches."
   },
@@ -1129,6 +1138,8 @@
     "saving": "Saving...",
     "submit": "Save and Continue",
     "updateSuccess": "Profile updated successfully!",
+    "savedTitle": "Profile completed!",
+    "savedText": "Thank you. Our team will review your documents: you will be notified in the app and by email as soon as your account is approved.",
     "updateError": "An error occurred while updating",
     "technicalError": "A technical error occurred",
     "eyebrow": "Profile"

@@ -1,5 +1,7 @@
 "use client"
 
+import { UploadTile } from "@/components/UploadTile"
+import { CenterToast } from "@/components/CenterToast"
 import { SelectMenu } from "@/components/ui/select-menu"
 import { useState, useEffect } from "react";
 import axios from "axios";
@@ -16,6 +18,8 @@ export default function ProfileInfoPage() {
   const [user, setUser] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  // Message de retour après enregistrement (au centre de l'écran, à la place de l'alerte du navigateur)
+  const [feedback, setFeedback] = useState<{ ok: boolean; title: string; text: string; wait?: boolean } | null>(null);
 
   // Wilaya/commune chargées depuis la vraie base (City/Town), comme dans le reste du site :
   // les selects portent de vrais id, envoyés en townId — la source pour les filtres par la suite.
@@ -132,7 +136,7 @@ export default function ProfileInfoPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationError = validate();
-    if (validationError) { alert(validationError); return; }
+    if (validationError) { setFeedback({ ok: false, title: t("updateErrorTitle"), text: validationError }); return; }
     setSaving(true);
 
     try {
@@ -180,7 +184,9 @@ export default function ProfileInfoPage() {
             // dépôt d'annonce, qui lit ce cache, bloque donc aussitôt jusqu'à la revalidation.
             localStorage.setItem('user', JSON.stringify({ ...user, ...updatedUser }));
             setUser({ ...user, ...updatedUser });
-            alert(updatedUser.pendingRevalidation ? t("updatePendingValidation") : t("updateSuccess"));
+            setFeedback(updatedUser.pendingRevalidation
+                ? { ok: true, title: t("updateSavedTitle"), text: t("updatePendingText"), wait: true }
+                : { ok: true, title: t("updateSavedTitle"), text: t("updateSavedText") });
 
             // Si le mot de passe a été changé, on peut réinitialiser les champs
             if (formData.newPassword) {
@@ -190,11 +196,11 @@ export default function ProfileInfoPage() {
             const text = await response.text().catch(() => "");
             let message = text;
             try { message = JSON.parse(text)?.message || text; } catch { /* texte brut */ }
-            alert((Array.isArray(message) ? message.join("\n") : message) || t("updateError"));
+            setFeedback({ ok: false, title: t("updateErrorTitle"), text: (Array.isArray(message) ? message.join("\n") : message) || t("updateError") });
         }
     } catch (error) {
         console.error(error);
-        alert(t("updateError"));
+        setFeedback({ ok: false, title: t("updateErrorTitle"), text: t("updateError") });
     } finally {
         setSaving(false);
     }
@@ -204,6 +210,13 @@ export default function ProfileInfoPage() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
+        <CenterToast
+            message={feedback?.text}
+            title={feedback?.title}
+            variant={feedback ? (feedback.ok ? (feedback.wait ? "wait" : "success") : "error") : undefined}
+            durationMs={feedback?.wait ? 0 : 6000}
+            onClose={() => setFeedback(null)}
+        />
         <h1 className="text-3xl font-bold mb-8 flex items-center gap-3">
             <User className="text-[#00BFA6] fill-current" /> {t("title")}
         </h1>
@@ -269,92 +282,44 @@ export default function ProfileInfoPage() {
                             </div>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-white/70">{t("rcLabel")}</label>
-                                <label className={`flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm ${files.rcDocument || user.rcDocumentUrl ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"}`}>
-                                    <span className="flex items-center gap-2">
-                                        {files.rcDocument || user.rcDocumentUrl ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {files.rcDocument ? files.rcDocument.name : t("existingDocument")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("updateFile")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" name="rcDocument" onChange={handleFileChange} className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-white/70">{t("agreementLabel")}</label>
-                                <label className={`flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm ${files.agreementDocument || user.agreementDocumentUrl ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"}`}>
-                                    <span className="flex items-center gap-2">
-                                        {files.agreementDocument || user.agreementDocumentUrl ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {files.agreementDocument ? files.agreementDocument.name : t("existingDocument")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("updateFile")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" name="agreementDocument" onChange={handleFileChange} className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-white/70">{t("logoLabel")}</label>
-                                <label className={`flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm ${files.agencyLogo || user.agencyLogoUrl ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"}`}>
-                                    <span className="flex items-center gap-2">
-                                        {files.agencyLogo || user.agencyLogoUrl ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {files.agencyLogo ? files.agencyLogo.name : t("existingLogo")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("updateFile")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" name="agencyLogo" onChange={handleFileChange} className="hidden" accept=".jpg,.jpeg,.png,.svg,.webp" />
-                                </label>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-white/70">{t("nifDocLabel")}</label>
-                                <label className={`flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm ${files.nifDocument || user.nifDocumentUrl ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"}`}>
-                                    <span className="flex items-center gap-2">
-                                        {files.nifDocument || user.nifDocumentUrl ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {files.nifDocument ? files.nifDocument.name : t("existingDocument")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("updateFile")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" name="nifDocument" onChange={handleFileChange} className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-white/70">{t("nisDocLabel")}</label>
-                                <label className={`flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm ${files.nisDocument || user.nisDocumentUrl ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"}`}>
-                                    <span className="flex items-center gap-2">
-                                        {files.nisDocument || user.nisDocumentUrl ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {files.nisDocument ? files.nisDocument.name : t("existingDocument")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("updateFile")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" name="nisDocument" onChange={handleFileChange} className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
-
-                            <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700 dark:text-white/70">{t("inapiDocLabel")}</label>
-                                <label className={`flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm ${files.inapiDocument || user.inapiDocumentUrl ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"}`}>
-                                    <span className="flex items-center gap-2">
-                                        {files.inapiDocument || user.inapiDocumentUrl ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {files.inapiDocument ? files.inapiDocument.name : t("existingDocument")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("updateFile")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" name="inapiDocument" onChange={handleFileChange} className="hidden" accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
+                        {/* Documents : 3 par ligne sur mobile, les 6 sur une seule ligne à partir de lg */}
+                        <div className="grid grid-cols-3 lg:grid-cols-6 gap-2 sm:gap-3 mb-6">
+                            <UploadTile
+                                label={t("rcLabel")}
+                                done={!!(files.rcDocument || user.rcDocumentUrl)}
+                                status={files.rcDocument ? files.rcDocument.name : user.rcDocumentUrl ? t("existingDocument") : t("updateFile")}
+                                input={{ name: "rcDocument", onChange: handleFileChange, accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
+                            <UploadTile
+                                label={t("agreementLabel")}
+                                done={!!(files.agreementDocument || user.agreementDocumentUrl)}
+                                status={files.agreementDocument ? files.agreementDocument.name : user.agreementDocumentUrl ? t("existingDocument") : t("updateFile")}
+                                input={{ name: "agreementDocument", onChange: handleFileChange, accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
+                            <UploadTile
+                                label={t("logoLabel")}
+                                done={!!(files.agencyLogo || user.agencyLogoUrl)}
+                                status={files.agencyLogo ? files.agencyLogo.name : user.agencyLogoUrl ? t("existingLogo") : t("updateFile")}
+                                input={{ name: "agencyLogo", onChange: handleFileChange, accept: ".jpg,.jpeg,.png,.svg,.webp" }}
+                            />
+                            <UploadTile
+                                label={t("nifDocLabel")}
+                                done={!!(files.nifDocument || user.nifDocumentUrl)}
+                                status={files.nifDocument ? files.nifDocument.name : user.nifDocumentUrl ? t("existingDocument") : t("updateFile")}
+                                input={{ name: "nifDocument", onChange: handleFileChange, accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
+                            <UploadTile
+                                label={t("nisDocLabel")}
+                                done={!!(files.nisDocument || user.nisDocumentUrl)}
+                                status={files.nisDocument ? files.nisDocument.name : user.nisDocumentUrl ? t("existingDocument") : t("updateFile")}
+                                input={{ name: "nisDocument", onChange: handleFileChange, accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
+                            <UploadTile
+                                label={t("inapiDocLabel")}
+                                done={!!(files.inapiDocument || user.inapiDocumentUrl)}
+                                status={files.inapiDocument ? files.inapiDocument.name : user.inapiDocumentUrl ? t("existingDocument") : t("updateFile")}
+                                input={{ name: "inapiDocument", onChange: handleFileChange, accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
                         </div>
                     </div>
                 )}

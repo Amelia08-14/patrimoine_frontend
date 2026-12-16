@@ -36,6 +36,12 @@ export function Footer() {
     { key: "SOCIAL_TIKTOK", icon: TikTokIcon, label: "TikTok" },
   ].filter((s) => settings[s.key]);
 
+  const contactItems = [
+    settings.CONTACT_PHONE && { key: "phone", icon: Phone, href: telHref(settings.CONTACT_PHONE), text: settings.CONTACT_PHONE },
+    settings.CONTACT_EMAIL && { key: "email", icon: Mail, href: mailHref(settings.CONTACT_EMAIL), text: settings.CONTACT_EMAIL },
+    settings.CONTACT_ADDRESS && { key: "address", icon: MapPin, href: undefined, text: settings.CONTACT_ADDRESS },
+  ].filter(Boolean) as { key: string; icon: any; href?: string; text: string }[];
+
   return (
     <footer className="bg-[#022229] text-white relative overflow-hidden dark:border-t dark:border-white/10">
       {/* Filet de marque en haut + halos discrets */}
@@ -43,81 +49,88 @@ export function Footer() {
       <div className="absolute -left-24 -bottom-24 h-72 w-72 rounded-full bg-[#00BFA6]/[0.07] blur-3xl" />
       <div className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#0094BD]/[0.08] blur-3xl" />
 
-      <div className="max-w-7xl mx-auto pt-14 pb-8 px-4 sm:px-6 lg:px-8 relative z-10">
-        <div className="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-12">
-          {/* Marque + contact + réseaux */}
-          <div className="col-span-2 lg:col-span-4">
-            {/* Même hauteur de ligne (h-8) que les titres de colonnes : tout démarre sur la même ligne */}
-            <div className="h-8 flex items-center">
+      <div className="max-w-7xl mx-auto pt-12 lg:pt-14 pb-8 px-4 sm:px-6 lg:px-8 relative z-10">
+        {/* Mobile : marque centrée puis colonnes de liens alignées 2 par 2. Ordinateur : marque à gauche,
+            colonnes réparties sur toute la largeur restante (plus de vide à droite). */}
+        <div className="flex flex-col gap-10 lg:flex-row lg:gap-12">
+          {/* Marque */}
+          <div className="text-center lg:text-start lg:w-[32%] lg:shrink-0">
+            <div className="h-8 flex items-center justify-center lg:justify-start">
               <span className="font-brand text-3xl leading-none text-white inline-flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#00BFA6]" />
                 Patrimoine
               </span>
             </div>
-            <span className="mt-2 block h-0.5 w-8 rounded-full bg-[#00BFA6]" />
-            <p className="mt-5 text-white/55 text-sm leading-relaxed max-w-sm">
+            <span className="mt-2 mx-auto lg:mx-0 block h-0.5 w-8 rounded-full bg-[#00BFA6]" />
+            <p className="mt-5 text-white/55 text-sm leading-relaxed max-w-sm mx-auto lg:mx-0">
               {t("tagline")}
             </p>
           </div>
 
-          <div className="lg:col-span-2">
+          <div className={cn("grid grid-cols-2 gap-x-6 gap-y-10 flex-1", usefulLinks.length > 0 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
             <FooterColumn title={t("searchTitle")}>
               <FooterLink href="/announces">{t("browseProperties")}</FooterLink>
               <FooterLink href="/demandes">{t("pendingRequests")}</FooterLink>
               <FooterLink href="/research">{t("entrustSearch")}</FooterLink>
             </FooterColumn>
-          </div>
 
-          <div className="lg:col-span-2">
             <FooterColumn title={t("supportTitle")}>
               <FooterLink href="/a-propos">{t("aboutUs")}</FooterLink>
               <FooterLink href="/contact">{t("contact")}</FooterLink>
               <FooterLink href="/faq">{t("faq")}</FooterLink>
               <FooterLink href="/partenaires">{t("partners")}</FooterLink>
             </FooterColumn>
-          </div>
 
-          <div className="lg:col-span-2">
-            <FooterColumn title={t("legalTitle")}>
-              <FooterLink href="/cgu">{t("cgu")}</FooterLink>
-              <FooterLink href="/confidentialite">{t("privacy")}</FooterLink>
-            </FooterColumn>
-          </div>
+            {/* Légal : déjà repris dans la dernière ligne du pied de page, masqué sur mobile pour
+                garder deux colonnes alignées */}
+            <div className="hidden sm:block">
+              <FooterColumn title={t("legalTitle")}>
+                <FooterLink href="/cgu">{t("cgu")}</FooterLink>
+                <FooterLink href="/confidentialite">{t("privacy")}</FooterLink>
+              </FooterColumn>
+            </div>
 
-          {/* Liens Utiles — gérés depuis l'administration (Contenu du site), n'apparaît que s'il y en a au moins un */}
-          {usefulLinks.length > 0 && (
-            <div className="lg:col-span-2">
+            {/* Liens Utiles — gérés depuis l'administration (Contenu du site), n'apparaît que s'il y en a au moins un */}
+            {usefulLinks.length > 0 && (
               <FooterColumn title={t("usefulLinksTitle")}>
                 {usefulLinks.map((l) => (
                   <li key={l.id}>
-                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-block py-2 sm:py-0 text-[15px] leading-snug text-white/55 hover:text-white hover:translate-x-1 rtl:hover:-translate-x-1 transition-all">
+                    <a href={l.url} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 sm:py-0 text-[15px] leading-snug text-white/55 hover:text-white hover:translate-x-1 rtl:hover:-translate-x-1 transition-all">
                       {lc(l.title, l.titleAr, l.titleEn)}
                     </a>
                   </li>
                 ))}
               </FooterColumn>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
-        {/* Bande contact + réseaux : une seule ligne, pour que la colonne marque ne soit pas plus haute que les autres */}
+        {/* Bande contact + réseaux. Mobile / tablette : les contacts défilent horizontalement en continu
+            (pause au toucher). Ordinateur : une seule ligne, contacts à gauche, réseaux à droite. */}
         {(hasContact || SOCIAL_LINKS.length > 0) && (
-          <div className="mt-12 border-t border-white/10 pt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div className="mt-10 lg:mt-12 border-t border-white/10 pt-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
             {hasContact && (
-              <ul className="flex flex-col sm:flex-row sm:flex-wrap gap-x-8 gap-y-3">
-                {settings.CONTACT_PHONE && (
-                  <ContactRow icon={Phone} href={telHref(settings.CONTACT_PHONE)}>{settings.CONTACT_PHONE}</ContactRow>
-                )}
-                {settings.CONTACT_EMAIL && (
-                  <ContactRow icon={Mail} href={mailHref(settings.CONTACT_EMAIL)}>{settings.CONTACT_EMAIL}</ContactRow>
-                )}
-                {settings.CONTACT_ADDRESS && (
-                  <ContactRow icon={MapPin}>{settings.CONTACT_ADDRESS}</ContactRow>
-                )}
-              </ul>
+              <>
+                <div className="lg:hidden -mx-4 sm:-mx-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+                  <div className="flex w-max animate-marquee hover:[animation-play-state:paused] active:[animation-play-state:paused]">
+                    {[0, 1].map((copy) => (
+                      <ul key={copy} aria-hidden={copy === 1} className="flex shrink-0 items-center gap-3 pe-3">
+                        {contactItems.map((c) => (
+                          <ContactChip key={c.key} icon={c.icon} href={c.href}>{c.text}</ContactChip>
+                        ))}
+                      </ul>
+                    ))}
+                  </div>
+                </div>
+                <ul className="hidden lg:flex flex-wrap items-center gap-x-8 gap-y-3">
+                  {contactItems.map((c) => (
+                    <ContactRow key={c.key} icon={c.icon} href={c.href}>{c.text}</ContactRow>
+                  ))}
+                </ul>
+              </>
             )}
             {SOCIAL_LINKS.length > 0 && (
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center justify-center lg:justify-end gap-2.5">
                 {SOCIAL_LINKS.map((s) => (
                   <a
                     key={s.key}
@@ -135,13 +148,13 @@ export function Footer() {
           </div>
         )}
 
-        <div className="mt-6 border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="mt-8 border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
           <p className="text-sm text-white/40 text-center sm:text-start">
             {t("copyright", { year: new Date().getFullYear() })}
           </p>
-          <div className="flex items-center gap-5 text-xs text-white/40">
-            <Link href="/cgu" className="hover:text-white transition-colors">{t("cgu")}</Link>
-            <Link href="/confidentialite" className="hover:text-white transition-colors">{t("privacy")}</Link>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs text-white/40">
+            <Link href="/cgu" className="whitespace-nowrap hover:text-white transition-colors">{t("cgu")}</Link>
+            <Link href="/confidentialite" className="whitespace-nowrap hover:text-white transition-colors">{t("privacy")}</Link>
           </div>
         </div>
       </div>
@@ -166,12 +179,23 @@ function ContactRow({ icon: Icon, href, children }: { icon: any; href?: string; 
   );
 }
 
+function ContactChip({ icon: Icon, href, children }: { icon: any; href?: string; children: React.ReactNode }) {
+  const inner = (
+    <>
+      <Icon className="h-3.5 w-3.5 shrink-0 text-[#5EEAD4]" />
+      <span className="whitespace-nowrap">{children}</span>
+    </>
+  );
+  const cls = "flex items-center gap-2 rounded-full border border-[#00BFA6]/25 bg-[#00BFA6]/10 px-4 py-2 text-sm text-white/80";
+  return <li>{href ? <a href={href} className={cls}>{inner}</a> : <div className={cls}>{inner}</div>}</li>;
+}
+
 function FooterColumn({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
       <h3 className="h-8 flex items-center text-xs font-bold text-white tracking-[0.16em] uppercase">{title}</h3>
       <span className="mt-2 block h-0.5 w-8 rounded-full bg-[#00BFA6]" />
-      <ul className="mt-3 sm:mt-5 space-y-0 sm:space-y-3.5">{children}</ul>
+      <ul className="mt-3 sm:mt-5 space-y-1 sm:space-y-3.5">{children}</ul>
     </div>
   );
 }
@@ -179,7 +203,7 @@ function FooterColumn({ title, children }: { title: string; children: React.Reac
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="inline-block py-2 sm:py-0 text-[15px] leading-snug text-white/55 hover:text-white hover:translate-x-1 rtl:hover:-translate-x-1 transition-all">
+      <Link href={href} className="inline-block py-1.5 sm:py-0 text-[15px] leading-snug text-white/55 hover:text-white hover:translate-x-1 rtl:hover:-translate-x-1 transition-all">
         {children}
       </Link>
     </li>

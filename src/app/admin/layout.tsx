@@ -1,6 +1,11 @@
 import localFont from "next/font/local";
+import type { Viewport } from "next";
 import { Playfair_Display } from "next/font/google";
 import "../globals.css";
+
+// maximumScale 1 : iOS ne zoome plus automatiquement quand on touche un champ de saisie (ce zoom
+// décalait la page et faisait apparaître un défilement horizontal). Le zoom au pincement reste possible.
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1 };
 
 // L'espace admin n'est pas traduit (outil interne) — il garde son propre
 // layout racine, séparé de celui des routes publiques sous [locale].
