@@ -1,5 +1,6 @@
 "use client"
 
+import { FitText } from "@/components/FitText"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -145,22 +146,39 @@ export default function LoginPage() {
           </div>
 
           {registered && (
-            <div role="status" className="flex gap-4 p-5 rounded-2xl border border-[#00BFA6]/30 bg-[#00BFA6]/10 text-left">
-              <div className="shrink-0 h-11 w-11 rounded-full bg-[#00BFA6]/20 text-[#00908A] flex items-center justify-center">
-                <MailCheck size={22} />
+            <div role="status" className="rounded-2xl border border-[#00BFA6]/30 bg-[#00BFA6]/10 p-4 sm:p-5 text-start space-y-4">
+              {/* En-tête : icône + titre sur une ligne */}
+              <div className="flex items-center gap-3">
+                <div className="shrink-0 h-10 w-10 rounded-full bg-[#00BFA6]/20 text-[#00908A] flex items-center justify-center">
+                  <MailCheck size={20} />
+                </div>
+                <p className="font-bold text-gray-900 dark:text-white leading-snug">{t("registeredTitle")}</p>
               </div>
-              <div className="space-y-1.5">
-                <p className="font-bold text-gray-900 dark:text-white">{t("registeredTitle")}</p>
-                <p className="text-sm text-gray-700 dark:text-white/70 leading-relaxed">
-                  {registered.email
-                    ? t.rich("registeredMessageEmail", { email: registered.email, b: (chunks) => <strong className="break-all">{chunks}</strong> })
-                    : t("registeredMessage")}
-                </p>
-                {registered.type === "pro" && (
-                  <p className="text-sm text-gray-700 dark:text-white/70 leading-relaxed">{t("registeredProNote")}</p>
-                )}
-                <p className="text-xs text-gray-500 dark:text-white/50">{t("registeredSpamHint")}</p>
-              </div>
+
+              {/* Adresse email sur sa propre ligne, jamais coupée : elle défile si elle est trop longue */}
+              {registered.email ? (
+                <div className="space-y-1.5">
+                  <p className="text-sm text-gray-700 dark:text-white/70">{t("registeredSentTo")}</p>
+                  <div className="flex items-center gap-2 rounded-xl bg-white dark:bg-white/10 border border-[#00BFA6]/20 px-3 py-2">
+                    <Mail className="h-4 w-4 shrink-0 text-[#00908A]" />
+                    <FitText className="flex-1 text-sm font-bold text-gray-900 dark:text-white">{registered.email}</FitText>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-700 dark:text-white/70">{t("registeredSentGeneric")}</p>
+              )}
+
+              {/* Étapes numérotées */}
+              <ol className="space-y-2.5">
+                {[t("registeredStep1"), t("registeredStep2"), ...(registered.type === "pro" ? [t("registeredStepPro")] : [])].map((step, i) => (
+                  <li key={i} className="flex items-start gap-2.5 text-sm text-gray-700 dark:text-white/70 leading-relaxed">
+                    <span className="shrink-0 mt-0.5 h-5 w-5 rounded-full bg-[#00BFA6] text-white text-[11px] font-black flex items-center justify-center">{i + 1}</span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+
+              <p className="text-xs text-gray-500 dark:text-white/50 border-t border-[#00BFA6]/20 pt-3">{t("registeredSpamHint")}</p>
             </div>
           )}
 
@@ -168,7 +186,7 @@ export default function LoginPage() {
             <div className="space-y-4">
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-[#00BFA6]">
-                    <Mail className="h-5 w-5 text-gray-400 dark:text-white/40 group-focus-within:text-[#00BFA6]" />
+                    <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-[#00BFA6]" />
                   </div>
                   <input
                     {...register("email")}
@@ -181,7 +199,7 @@ export default function LoginPage() {
 
                 <div className="relative group">
                   <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-[#00BFA6]">
-                    <Lock className="h-5 w-5 text-gray-400 dark:text-white/40 group-focus-within:text-[#00BFA6]" />
+                    <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-[#00BFA6]" />
                   </div>
                   <input
                     {...register("password")}

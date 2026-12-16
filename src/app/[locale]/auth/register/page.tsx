@@ -637,7 +637,7 @@ export default function RegisterPage() {
             <div className="space-y-4">
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none transition-colors group-focus-within:text-[#00BFA6]">
-                  <Mail className="h-5 w-5 text-gray-400 dark:text-white/40 group-focus-within:text-[#00BFA6]" />
+                  <Mail className="h-5 w-5 text-gray-400 group-focus-within:text-[#00BFA6]" />
                 </div>
                 <input
                   {...register("email")}
@@ -650,7 +650,7 @@ export default function RegisterPage() {
 
               <div className="relative group">
                 <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <Phone className="h-5 w-5 text-gray-400 dark:text-white/40 group-focus-within:text-[#00BFA6]" />
+                  <Phone className="h-5 w-5 text-gray-400 group-focus-within:text-[#00BFA6]" />
                 </div>
                 <input
                   {...register("phone")}
@@ -664,7 +664,7 @@ export default function RegisterPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="relative group">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <Lock className="h-5 w-5 text-gray-400 dark:text-white/40 group-focus-within:text-[#00BFA6]" />
+                      <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-[#00BFA6]" />
                     </div>
                     <input
                       {...register("password")}
@@ -675,7 +675,7 @@ export default function RegisterPage() {
                   </div>
                   <div className="relative group">
                     <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <Lock className="h-5 w-5 text-gray-400 dark:text-white/40 group-focus-within:text-[#00BFA6]" />
+                      <Lock className="h-5 w-5 text-gray-400 group-focus-within:text-[#00BFA6]" />
                     </div>
                     <input
                       {...register("confirmPassword")}

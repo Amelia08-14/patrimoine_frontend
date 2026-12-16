@@ -209,6 +209,43 @@ export default function AdminLayout({
     { name: "KPI Points & Boutiques", href: "/admin/points-kpi", icon: BarChart3 },
   ]
 
+  // Déconnexion automatique après 30 min sans activité (souris, clavier, toucher, défilement).
+  // La dernière activité est gardée dans localStorage : elle vaut pour tous les onglets admin
+  // ouverts, et un onglet rouvert après plus de 30 min renvoie aussi vers la connexion.
+  useEffect(() => {
+    const IDLE_MS = 30 * 60 * 1000
+    const KEY = 'admin_last_activity'
+    const expire = () => {
+      localStorage.removeItem('admin_token')
+      localStorage.removeItem('admin_user')
+      localStorage.removeItem(KEY)
+      window.location.href = '/admin/login?inactivite=1'
+    }
+    const last = Number(localStorage.getItem(KEY) || 0)
+    if (last && Date.now() - last > IDLE_MS && localStorage.getItem('admin_token')) {
+      expire()
+      return
+    }
+    let lastWrite = 0
+    const touch = () => {
+      const now = Date.now()
+      if (now - lastWrite < 15000) return // une écriture toutes les 15 s suffit
+      lastWrite = now
+      localStorage.setItem(KEY, String(now))
+    }
+    touch()
+    const events = ['mousemove', 'mousedown', 'keydown', 'touchstart', 'scroll', 'wheel'] as const
+    events.forEach((e) => window.addEventListener(e, touch, { passive: true }))
+    const timer = window.setInterval(() => {
+      const l = Number(localStorage.getItem(KEY) || 0)
+      if (Date.now() - l > IDLE_MS) expire()
+    }, 30000)
+    return () => {
+      events.forEach((e) => window.removeEventListener(e, touch))
+      window.clearInterval(timer)
+    }
+  }, [])
+
   useEffect(() => {
     // Check for ADMIN user specifically
     const adminUserStr = localStorage.getItem('admin_user')

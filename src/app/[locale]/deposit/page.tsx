@@ -959,7 +959,7 @@ const formSchema = z.object({
   builtArea: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) > 0), "Surface bâtie invalide"),
   habitableArea: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) > 0), "Surface invalide"),
   facadesCount: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) >= 0), "Nombre invalide"),
-  state: z.enum(["NEUF", "RENOVE", "BON_ETAT", "A_DEMOLIR"]).optional(),
+  state: z.enum(["NEUF", "RENOVE", "BON_ETAT", "A_DEMOLIR", "SUR_PLAN", "EN_COURS_REALISATION"]).optional(),
   parkingCount: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) >= 0), "Nombre invalide"),
   outdoorParking: z.string().optional().refine((val) => !val || (!isNaN(Number(val)) && Number(val) >= 0), "Nombre invalide"),
   usageType: z.enum([
@@ -1793,6 +1793,13 @@ function DepositPageComponent() {
     : pathname === "/deposit/professionnel" ? "SOCIETE"
     : undefined
   const [currentStep, setCurrentStep] = useState(1)
+  // Chaque nouvelle étape s'affiche depuis le haut de la page (sinon le navigateur garde la position
+  // de défilement de l'étape précédente et la suivante apparaît au milieu de l'écran).
+  const didMountStepRef = useRef(false)
+  useEffect(() => {
+    if (!didMountStepRef.current) { didMountStepRef.current = true; return }
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" })
+  }, [currentStep])
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])

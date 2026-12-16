@@ -1,5 +1,7 @@
 "use client"
 
+import { UploadTile } from "@/components/UploadTile"
+import { CenterToast } from "@/components/CenterToast"
 import { SelectMenu } from "@/components/ui/select-menu"
 import { useState, useEffect } from "react"
 import { useForm } from "react-hook-form"
@@ -16,6 +18,7 @@ export default function CompleteProfilePage() {
   const t = useTranslations("ProfileComplete")
   const [user, setUser] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const [done, setDone] = useState(false)
   // Wilayas/communes chargées depuis la vraie base (comme dans l'admin) : les valeurs des
   // selects sont ainsi de vrais City.id/Town.id envoyés en townId, plutôt que des noms en
   // texte libre qu'un rapprochement approximatif côté serveur pouvait ne jamais retrouver
@@ -145,8 +148,8 @@ export default function CompleteProfilePage() {
             const updatedUser = await response.json()
             // Mettre à jour le localStorage
             localStorage.setItem('user', JSON.stringify({ ...user, ...updatedUser, isProfileComplete: true }))
-            alert(t("updateSuccess"))
-            window.location.href = '/'
+            // Message de confirmation au centre de l'écran ; retour à l'accueil à sa fermeture
+            setDone(true)
         } else {
             const text = await response.text().catch(() => "")
             alert(text || t("updateError"))
@@ -163,6 +166,14 @@ export default function CompleteProfilePage() {
 
   return (
     <div className="min-h-screen w-full flex bg-white dark:bg-transparent">
+      <CenterToast
+        message={done ? t("savedText") : null}
+        title={t("savedTitle")}
+        variant="success"
+        durationMs={0}
+        onClose={() => { window.location.href = '/' }}
+        action={<button type="button" onClick={() => { window.location.href = '/' }} className="rounded-full bg-[#00BFA6] px-6 py-2.5 font-bold text-white hover:bg-[#00908A]">OK</button>}
+      />
 
       {/* Left Side - Visual (Full height, 45% width) */}
       <div className="hidden lg:flex w-[45%] relative overflow-hidden flex-col justify-between transition-all duration-700">
@@ -341,55 +352,25 @@ export default function CompleteProfilePage() {
                     <div className="space-y-6">
                         {/* Raison sociale retirée (déjà saisie à l'inscription, modifiable ensuite
                             via l'onglet Profil) — demande client du 15/10/2026. */}
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-700 dark:text-white/70 uppercase ml-1">{t("rcLabel")}</label>
-                                <label className={cn(
-                                    "flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm",
-                                    watch("rcDocument")?.[0] ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"
-                                )}>
-                                    <span className="flex items-center gap-2">
-                                        {watch("rcDocument")?.[0] ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {t("documentImported")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("uploadBtn")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" className="hidden" {...register("rcDocument")} accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-700 dark:text-white/70 uppercase ml-1">{t("agreementLabel")}</label>
-                                <label className={cn(
-                                    "flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm",
-                                    watch("agreementDocument")?.[0] ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"
-                                )}>
-                                    <span className="flex items-center gap-2">
-                                        {watch("agreementDocument")?.[0] ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {t("documentImported")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("uploadBtn")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" className="hidden" {...register("agreementDocument")} accept=".pdf,.jpg,.jpeg,.png" />
-                                </label>
-                            </div>
-                            <div className="space-y-1">
-                                <label className="text-xs font-bold text-gray-700 dark:text-white/70 uppercase ml-1">{t("logoLabel")}</label>
-                                <label className={cn(
-                                    "flex items-center justify-center w-full h-[42px] border-2 rounded-xl cursor-pointer transition-all font-bold text-sm",
-                                    watch("agencyLogo")?.[0] ? "bg-[#E6F8F6] border-[#00BFA6] text-[#003B4A]" : "bg-gray-50 dark:bg-transparent border-gray-200 dark:border-white/10 hover:border-[#00BFA6] text-gray-600 dark:text-white/60"
-                                )}>
-                                    <span className="flex items-center gap-2">
-                                        {watch("agencyLogo")?.[0] ? (
-                                            <><Check className="w-4 h-4 text-[#00BFA6]" /> {t("logoImported")}</>
-                                        ) : (
-                                            <><Upload className="w-4 h-4" /> {t("uploadLogoBtn")}</>
-                                        )}
-                                    </span>
-                                    <input type="file" className="hidden" {...register("agencyLogo")} accept=".jpg,.jpeg,.png,.svg,.webp" />
-                                </label>
-                            </div>
+                        <div className="grid grid-cols-3 gap-2 sm:gap-4">
+                            <UploadTile
+                                label={t("rcLabel")}
+                                done={!!watch("rcDocument")?.[0]}
+                                status={watch("rcDocument")?.[0] ? t("documentImported") : t("uploadBtn")}
+                                input={{ ...register("rcDocument"), accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
+                            <UploadTile
+                                label={t("agreementLabel")}
+                                done={!!watch("agreementDocument")?.[0]}
+                                status={watch("agreementDocument")?.[0] ? t("documentImported") : t("uploadBtn")}
+                                input={{ ...register("agreementDocument"), accept: ".pdf,.jpg,.jpeg,.png" }}
+                            />
+                            <UploadTile
+                                label={t("logoLabel")}
+                                done={!!watch("agencyLogo")?.[0]}
+                                status={watch("agencyLogo")?.[0] ? t("logoImported") : t("uploadLogoBtn")}
+                                input={{ ...register("agencyLogo"), accept: ".jpg,.jpeg,.png,.svg,.webp" }}
+                            />
                         </div>
                     </div>
                  </div>

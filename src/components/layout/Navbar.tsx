@@ -22,6 +22,8 @@ export function Navbar() {
   const [userInitials, setUserInitials] = useState("");
   const [user, setUser] = useState<any>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // Changement de page : on referme le menu du profil et la cloche
+  useEffect(() => { setIsMenuOpen(false); }, [pathname]);
   // Logo d'agence introuvable (fichier absent du serveur, URL cassée…) : repli sur les initiales via
   // l'état React, sans toucher au DOM à la main (l'ancien onError vidait le parent puis plantait).
   const [logoFailed, setLogoFailed] = useState(false);
@@ -409,7 +411,12 @@ export function Navbar() {
 
                   {/* Dropdown Menu */}
                   {isMenuOpen && (
-                    <div className={cn("absolute top-14 w-64 bg-white rounded-xl shadow-xl border border-gray-100 py-2 animate-in fade-in zoom-in-95 duration-200 z-[100]", isRTL ? "left-0" : "right-0")}>
+                    <div
+                      // Un clic sur un lien du menu le referme (avant, le menu restait ouvert par-dessus la page)
+                      onClick={(e) => { if ((e.target as HTMLElement).closest('a')) setIsMenuOpen(false) }}
+                      // Hauteur bornée à l'écran (barre du haut + barre d'onglets du bas) : le bas du menu
+                      // et « Déconnexion » ne passent plus sous la barre du bas sur mobile ; la liste défile.
+                      className={cn("absolute top-14 w-64 max-w-[calc(100vw-2rem)] bg-white rounded-xl shadow-xl border border-gray-100 py-2 animate-in fade-in zoom-in-95 duration-200 z-[100] flex flex-col max-h-[calc(100dvh-170px-env(safe-area-inset-bottom))] lg:max-h-[calc(100dvh-100px)]", isRTL ? "left-0" : "right-0")}>
                         <div className="px-4 py-3 border-b border-gray-100">
                             {/* Nom d'entreprise sur une seule ligne, qui défile s'il est long (jamais de retour à la ligne) */}
                             <ScrollingTitle text={getNavbarTitle(user)} className="w-full text-sm font-bold text-gray-900" />
@@ -420,7 +427,7 @@ export function Navbar() {
                             <p className="text-xs text-gray-500 mt-1 truncate" title={user?.email}>{user?.email}</p>
                         </div>
                         
-                        <div className="max-h-[70vh] overflow-y-auto">
+                        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
                             {/* 1. Mon Espace Personnel / Professionnel */}
                             <div className="py-2 border-b border-gray-100">
                                 <p className="px-4 pb-1 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
@@ -528,7 +535,7 @@ export function Navbar() {
                type="button"
                onClick={() => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark')}
                aria-label={t('toggleTheme')}
-               className="hidden md:flex items-center justify-center h-8 w-8 rounded-full border border-gray-200 dark:border-white/20 text-gray-500 dark:text-white/70 hover:border-[#0094BD] hover:text-[#0094BD] transition-colors"
+               className="flex items-center justify-center h-8 w-8 shrink-0 rounded-full border border-gray-200 dark:border-white/20 text-gray-500 dark:text-white/70 hover:border-[#0094BD] hover:text-[#0094BD] transition-colors"
              >
                {mounted && resolvedTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
              </button>

@@ -88,9 +88,9 @@ const formatThousands = (value: number | string | undefined) => {
 const CircleOption = ({ active, onClick, icon: Icon, label, size = 'md', color, lockedBadge }: { active: boolean; onClick: () => void; icon: any; label: string; size?: 'lg' | 'md' | 'sm'; color?: { hex: string; rgb: string }; lockedBadge?: string }) => {
   const [hoveredRaw, setHovered] = useState(false);
   const hovered = hoveredRaw && !lockedBadge;
-  const outer = size === 'lg' ? 'w-28 h-28 md:w-40 md:h-40' : size === 'md' ? 'w-32 h-32' : 'w-24 h-24';
-  const inner = size === 'lg' ? 'w-20 h-20 md:w-32 md:h-32' : size === 'md' ? 'w-24 h-24' : 'w-16 h-16';
-  const iconSize = size === 'lg' ? 'h-10 w-10 md:h-16 md:w-16' : size === 'md' ? 'h-10 w-10' : 'h-8 w-8';
+  const outer = size === 'lg' ? 'w-24 h-24 md:w-40 md:h-40' : size === 'md' ? 'w-[72px] h-[72px] md:w-32 md:h-32' : 'w-16 h-16 md:w-24 md:h-24';
+  const inner = size === 'lg' ? 'w-16 h-16 md:w-32 md:h-32' : size === 'md' ? 'w-[54px] h-[54px] md:w-24 md:h-24' : 'w-12 h-12 md:w-16 md:h-16';
+  const iconSize = size === 'lg' ? 'h-8 w-8 md:h-16 md:w-16' : size === 'md' ? 'h-6 w-6 md:h-10 md:w-10' : 'h-6 w-6 md:h-8 md:w-8';
   const hex = color?.hex || '#0094BD';
   const rgb = color?.rgb || '0,148,189';
   const lit = active || hovered;
@@ -100,11 +100,11 @@ const CircleOption = ({ active, onClick, icon: Icon, label, size = 'md', color, 
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       aria-disabled={!!lockedBadge}
-      className={cn('flex flex-col items-center gap-3 group w-full', lockedBadge ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
+      className={cn('flex flex-col items-center gap-2 md:gap-3 group w-full', lockedBadge ? 'cursor-not-allowed opacity-50' : 'cursor-pointer')}
     >
       <div
         className={cn(
-          outer, 'rounded-full flex items-center justify-center transition-all duration-300 border-4 relative bg-white',
+          outer, 'rounded-full flex items-center justify-center transition-all duration-300 border-[3px] md:border-4 relative bg-white',
           active ? 'transform -translate-y-2' : hovered ? '-translate-y-1' : 'border-gray-100 shadow-[0_8px_16px_rgba(0,0,0,0.05)]'
         )}
         style={active ? { borderColor: hex, boxShadow: `0 8px 16px rgba(${rgb},0.35)` } : hovered ? { borderColor: `${hex}4D` } : undefined}
@@ -116,7 +116,7 @@ const CircleOption = ({ active, onClick, icon: Icon, label, size = 'md', color, 
           <Icon className={iconSize} />
         </div>
       </div>
-      <span className={cn('w-full min-w-0 font-bold text-center max-w-[240px] transition-colors', size === 'sm' ? 'text-sm' : 'text-base md:text-lg', !lit && 'text-gray-500')} style={lit ? { color: hex } : undefined}>
+      <span className={cn('w-full min-w-0 font-bold text-center max-w-[240px] transition-colors', size === 'sm' ? 'text-xs md:text-sm leading-tight' : size === 'md' ? 'text-xs md:text-lg leading-tight' : 'text-base md:text-lg', !lit && 'text-gray-500')} style={lit ? { color: hex } : undefined}>
         <FitText>{label}</FitText>
       </span>
       {lockedBadge && <span className="min-w-0 max-w-full rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800"><FitText>{lockedBadge}</FitText></span>}
@@ -3411,8 +3411,8 @@ export default function ResearchPage() {
     switch (currentStep) {
       case 'BRANCH':
         return (
-          <div className="w-full max-w-5xl animate-fade-in py-8">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-y-12 gap-x-6 justify-items-center">
+          <div className="w-full max-w-5xl animate-fade-in py-1 md:py-8">
+            <div className="grid grid-cols-3 lg:grid-cols-5 gap-y-5 md:gap-y-12 gap-x-2 md:gap-x-6 justify-items-center">
               {RESEARCH_BRANCHES.map((b) => (
                 <CircleOption
                   key={b.id}
@@ -3445,7 +3445,7 @@ export default function ResearchPage() {
       case 'TRANSACTION':
         return (
           <div className="w-full max-w-sm md:max-w-md mx-auto animate-fade-in py-4 md:py-6">
-            <div className="flex justify-center gap-8 md:gap-14">
+            <div className="grid grid-cols-2 gap-4 md:gap-14 justify-items-center">
               <CircleOption active={watch('transaction') === TransactionType.RENTAL} icon={Home} label={t('transactionRental')} size="lg" onClick={() => { setValue('transaction', TransactionType.RENTAL); nextStep(); }} />
               <CircleOption active={watch('transaction') === TransactionType.SALE} icon={Key} label={t('transactionSale')} size="lg" onClick={() => { setValue('transaction', TransactionType.SALE); nextStep(); }} />
             </div>
@@ -3456,7 +3456,7 @@ export default function ResearchPage() {
         // Hébergement & Séjour (location ET vente) : structures d'accueil ; chaque fiche est « en cours de construction ».
         return (
           <div className="w-full max-w-5xl mx-auto animate-fade-in py-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-y-8 gap-x-4 justify-items-center">
+            <div className="grid grid-cols-3 md:grid-cols-5 gap-y-5 md:gap-y-8 gap-x-2 md:gap-x-4 justify-items-center">
               {HEBERGEMENT_SEJOUR_TYPES.map((ty) => (
                 <CircleOption
                   key={ty.id}
@@ -3487,7 +3487,7 @@ export default function ResearchPage() {
             {/* Pas de flex-wrap : sur une pastille "w-full", ça repasse les deux options en
                 colonne dès que le conteneur autorise le retour à la ligne — comme pour l'étape
                 Transaction, elles doivent rester côte à côte sur une seule ligne. */}
-            <div className="flex justify-center gap-8 md:gap-14">
+            <div className="grid grid-cols-2 gap-4 md:gap-14 justify-items-center">
               <CircleOption
                 active={watch('searchScope') === 'GROUPEE'}
                 icon={Home}
@@ -3508,11 +3508,11 @@ export default function ResearchPage() {
 
       case 'BUR_SEARCH_SCOPE':
         return (
-          <div className="w-full max-w-5xl animate-fade-in py-6 md:py-10">
+          <div className="w-full max-w-5xl animate-fade-in py-1 md:py-10">
             {/* Même ordre que le dépôt d'annonce (08/11/2026), 3 par ligne : biens commerciaux,
                 immeuble, bloc administratif / bloc commercial, local commercial, showroom / puis les
                 3 types « Bientôt disponible » (LOCKED_PROPERTY_TYPES) en dernière ligne. */}
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-y-10 gap-x-6 justify-items-center">
+            <div className="grid grid-cols-3 gap-y-5 md:gap-y-10 gap-x-2 md:gap-x-6 justify-items-center">
               {([
                 { id: 'GROUPEE', icon: Home, label: t('burScopeGroupeeCommercial') },
                 { id: 'IMMEUBLE', icon: Building2, label: t('resSearchScopeImmeuble') },
@@ -3551,8 +3551,8 @@ export default function ResearchPage() {
 
       case 'IND_SEARCH_SCOPE':
         return (
-          <div className="w-full max-w-4xl animate-fade-in py-6 md:py-10">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-y-10 gap-x-6 justify-items-center">
+          <div className="w-full max-w-4xl animate-fade-in py-1 md:py-10">
+            <div className="grid grid-cols-3 gap-y-5 md:gap-y-10 gap-x-2 md:gap-x-6 justify-items-center">
               <CircleOption
                 active={watch('industrielSearchScope') === 'HANGAR'}
                 icon={Warehouse}
@@ -3580,8 +3580,8 @@ export default function ResearchPage() {
 
       case 'TER_SEARCH_SCOPE':
         return (
-          <div className="w-full max-w-4xl animate-fade-in py-6 md:py-10">
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-y-10 gap-x-6 justify-items-center">
+          <div className="w-full max-w-4xl animate-fade-in py-1 md:py-10">
+            <div className="grid grid-cols-3 sm:grid-cols-4 gap-y-5 md:gap-y-10 gap-x-2 md:gap-x-6 justify-items-center">
               <CircleOption
                 active={watch('terrainSearchScope') === 'AGRICOLE'}
                 icon={Trees}
@@ -3753,7 +3753,7 @@ export default function ResearchPage() {
               e.preventDefault();
             }
           }}
-          className="bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-5xl overflow-visible min-h-[500px] flex flex-col"
+          className="bg-white rounded-2xl md:rounded-3xl shadow-2xl w-full max-w-5xl overflow-visible md:min-h-[500px] flex flex-col"
         >
           <div className="p-4 md:p-8 border-b border-gray-100 flex flex-wrap items-center gap-x-4 gap-y-1">
             {currentStepIndex > 0 && (
@@ -3789,7 +3789,7 @@ export default function ResearchPage() {
             )}
           </div>
 
-          <div className="p-6 md:p-10 flex-1 flex flex-col items-center justify-center text-left">
+          <div className="p-4 md:p-10 flex-1 flex flex-col items-center justify-start md:justify-center text-left">
             {renderStepWithContact()}
           </div>
 
