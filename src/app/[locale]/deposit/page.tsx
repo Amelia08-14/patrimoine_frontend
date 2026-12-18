@@ -1802,6 +1802,8 @@ function DepositPageComponent() {
     window.scrollTo({ top: 0, left: 0, behavior: "auto" })
   }, [currentStep])
   const [isSubmitting, setIsSubmitting] = useState(false)
+  // Progression de l'envoi (0-100) pendant la publication, null hors envoi
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [isSuccess, setIsSuccess] = useState(false)
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   // Compression des photos en cours (avant envoi) : { done, total } ou null
@@ -2732,10 +2734,13 @@ function DepositPageComponent() {
           return
       }
 
-      // Max size 50MB
-      const validVideos = newVideos.filter(file => file.size <= 50 * 1024 * 1024)
-      if (validVideos.length < newVideos.length) {
-          alert("Certaines vidéos dépassent la taille limite de 50MB")
+      // Taille max par vidéo : 100 Mo (le backend accepte 110 Mo, Nginx 300 Mo pour l'envoi complet)
+      const MAX_VIDEO_MB = 100
+      const tooBig = newVideos.filter(file => file.size > MAX_VIDEO_MB * 1024 * 1024)
+      const validVideos = newVideos.filter(file => file.size <= MAX_VIDEO_MB * 1024 * 1024)
+      if (tooBig.length > 0) {
+          const sizes = tooBig.map(f => `${Math.round(f.size / 1024 / 1024)} Mo`).join(", ")
+          alert(`Vidéo trop lourde (${sizes}) : maximum ${MAX_VIDEO_MB} Mo par vidéo.\n\nAstuce : coupez la vidéo ou filmez en 1080p (sur iPhone : Réglages > Appareil photo > Enregistrement vidéo).`)
       }
 
       setSelectedVideos((prev) => [...prev, ...validVideos])
@@ -3870,12 +3875,25 @@ function DepositPageComponent() {
     try {
       const token = localStorage.getItem('token')
       
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/announces${editId ? `/${editId}/full` : ''}`, {
-        method: editId ? 'PUT' : 'POST',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        },
-        body: formData
+      // XMLHttpRequest plutôt que fetch : fetch ne donne pas la progression de l'envoi. Sur mobile en 4G, l'envoi
+      // des photos et vidéos peut prendre plusieurs minutes : on affiche le pourcentage sur le bouton.
+      setUploadProgress(0)
+      const response = await new Promise<{ ok: boolean; status: number; statusText: string; text: () => Promise<string> }>((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
+        xhr.open(editId ? 'PUT' : 'POST', `${process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'}/announces${editId ? `/${editId}/full` : ''}`)
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) setUploadProgress(Math.min(99, Math.round((e.loaded / e.total) * 100)))
+        }
+        xhr.onload = () => resolve({
+          ok: xhr.status >= 200 && xhr.status < 300,
+          status: xhr.status,
+          statusText: xhr.statusText,
+          text: async () => xhr.responseText,
+        })
+        xhr.onerror = () => reject(new Error('network'))
+        xhr.ontimeout = () => reject(new Error('timeout'))
+        xhr.send(formData)
       })
 
       if (response.ok) {
@@ -3910,6 +3928,7 @@ function DepositPageComponent() {
       alert(t("networkError"))
     } finally {
       setIsSubmitting(false)
+      setUploadProgress(null)
     }
   }
 
@@ -5742,63 +5761,53 @@ function DepositPageComponent() {
                             <section className="space-y-6 order-1">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f084')}</h2>
-                                {/* Ligne 1 : Superficie / Altitude / Nb façades */}
-                                <div className={`grid grid-cols-2 gap-3 md:gap-5 items-end ${isTerrainAgricole ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
-                                    {/* Surface terrain (toute la ligne sur mobile, sauf agricole où l'altitude est à côté) */}
-                                    <div className="min-w-0 col-span-2 md:col-span-1">
+                                {/* Mesures sur une seule grille de 3 colonnes (mobile compris), comme la fiche Bloc commercial :
+                                    non agricole : Surface | Longueur | Largeur ; agricole : Superficie | Unité | Altitude puis Longueur | Largeur. */}
+                                <div className="grid grid-cols-3 gap-2.5 md:gap-5 items-end">
+                                    <div className="min-w-0">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{isTerrainAgricole ? t('adSuperficie') : t('adLandArea')}</FitText></label>
-                                        {isTerrainAgricole ? (
-                                            <div className="relative">
-                                                <input
-                                                    {...register("landArea")}
-                                                    type="number" min="0" step="0.01"
-                                                    onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()}
-                                                    className="w-full p-3 pe-32 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium"
-                                                    placeholder={t('f365')}
-                                                />
-                                                <div className="absolute end-2 top-2 bottom-2 flex items-center bg-gray-100 rounded-lg px-1">
-                                                    <SelectMenu {...register("terrainAgricoleUnite")} className="bg-transparent border-none focus:ring-0 text-gray-700 font-bold text-sm cursor-pointer outline-none pr-1">
-                                                        <option value="">{t('f085')}</option>
-                                                        {tGroup('TERRAIN_AGRICOLE_UNITE', TERRAIN_AGRICOLE_UNITE).map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
-                                                    </SelectMenu>
-                                                </div>
-                                            </div>
-                                        ) : (
-                                            <input {...register("landArea")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f366')} />
-                                        )}
+                                        <input {...register("landArea")} type="number" min="0" step="0.01" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={isTerrainAgricole ? t('f365') : t('f366')} />
                                     </div>
-                                    {/* Altitude — uniquement terrain agricole */}
                                     {isTerrainAgricole && (
-                                        <div>
+                                        <div className="min-w-0">
+                                            <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f085')}</FitText></label>
+                                            <SelectMenu {...register("terrainAgricoleUnite")} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium text-gray-900">
+                                                <option value="">{t('f085')}</option>
+                                                {tGroup('TERRAIN_AGRICOLE_UNITE', TERRAIN_AGRICOLE_UNITE).map(u => <option key={u.id} value={u.id}>{u.label}</option>)}
+                                            </SelectMenu>
+                                        </div>
+                                    )}
+                                    {isTerrainAgricole && (
+                                        <div className="min-w-0">
                                             <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f086')}</FitText></label>
                                             <input {...register("terrainAgricoleAltitude")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f367')} />
                                         </div>
                                     )}
-                                    {/* Nombre de façades : 4 boutons sur toute la ligne sur mobile */}
-                                    <div className={cn("min-w-0", isTerrainAgricole ? "col-span-1" : "col-span-2 md:col-span-1")}>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f087')}</FitText></label>
-                                        <div className="grid grid-cols-4 gap-2 md:flex md:gap-3">
-                                            {[1, 2, 3, 4].map((n) => (
-                                                <label key={n} className="cursor-pointer min-w-0">
-                                                    <input type="radio" value={String(n)} {...register("facadesCount")} className="peer sr-only" />
-                                                    <div className="w-full md:w-12 h-11 md:h-12 border-2 rounded-xl flex items-center justify-center font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{n}</div>
-                                                </label>
-                                            ))}
-                                        </div>
-                                    </div>
-                                </div>
-                                {/* Reste des champs en 2 colonnes (mobile compris) : longueur | largeur, puis topographie | statut */}
-                                <div className="grid grid-cols-2 gap-3 md:gap-5">
                                     {/* Longueur façade principale */}
-                                    <div className="min-w-0 self-end">
+                                    <div className="min-w-0">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f088')}</FitText></label>
                                         <input {...register("terrainFacadeLength")} type="number" min="0" step="0.1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f368')} />
                                     </div>
                                     {/* Profondeur terrain */}
-                                    <div className="min-w-0 self-end">
+                                    <div className="min-w-0">
                                         <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f089')}</FitText></label>
                                         <input {...register("terrainDepth")} type="number" min="0" step="0.1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f369')} />
                                     </div>
+                                </div>
+                                {/* Nombre de façades : 4 boutons sur toute la ligne */}
+                                <div className="min-w-0">
+                                    <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f087')}</FitText></label>
+                                    <div className="grid grid-cols-4 gap-2 md:flex md:gap-3">
+                                        {[1, 2, 3, 4].map((n) => (
+                                            <label key={n} className="cursor-pointer min-w-0">
+                                                <input type="radio" value={String(n)} {...register("facadesCount")} className="peer sr-only" />
+                                                <div className="w-full md:w-12 h-11 md:h-12 border-2 rounded-xl flex items-center justify-center font-bold text-gray-600 peer-checked:border-[#00BFA6] peer-checked:bg-green-50/50 peer-checked:text-[#00BFA6] transition-all hover:border-gray-400 bg-gray-50">{n}</div>
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                                {/* Topographie | Statut de la zone / Viabilisation, en 2 colonnes */}
+                                <div className="grid grid-cols-2 gap-3 md:gap-5">
                                     {/* Topographie */}
                                     <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
                                         <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f090')}</FitText></div>
@@ -6092,8 +6101,8 @@ function DepositPageComponent() {
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Palmtree className="h-5 w-5 text-[#00BFA6]" />{t('f118')}</h2>
                                 <div className="space-y-5">
-                                    {/* ZET + PAT */}
-                                    <div className="grid grid-cols-2 md:grid-cols-2 gap-2 md:gap-5">
+                                    {/* ZET + PAT : l'un sous l'autre sur mobile pour que les réponses ne soient pas coupées */}
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-5">
                                         <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
                                             <div className="font-bold text-gray-900 mb-1">{t('f119')}</div>
                                             <div className="text-xs text-gray-500 mb-3">{t('f120')}</div>
@@ -6101,7 +6110,7 @@ function DepositPageComponent() {
                                                 {tGroup('TERRAIN_TOURISTIQUE_ZET', TERRAIN_TOURISTIQUE_ZET).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
                                                         <input type="radio" value={x.id} {...register("terrainTouristiqueZet")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
-                                                        <FitText className="flex-1">{x.label}</FitText>
+                                                        <span className="flex-1 min-w-0 text-sm md:text-base leading-snug">{x.label}</span>
                                                     </label>
                                                 ))}
                                             </div>
@@ -6118,7 +6127,7 @@ function DepositPageComponent() {
                                                 {tGroup('TERRAIN_TOURISTIQUE_PAT', TERRAIN_TOURISTIQUE_PAT).map((x) => (
                                                     <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
                                                         <input type="radio" value={x.id} {...register("terrainTouristiquePat")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
-                                                        <FitText className="flex-1">{x.label}</FitText>
+                                                        <span className="flex-1 min-w-0 text-sm md:text-base leading-snug">{x.label}</span>
                                                     </label>
                                                 ))}
                                             </div>
@@ -6128,11 +6137,11 @@ function DepositPageComponent() {
                                     <div className="bg-white border-2 border-gray-200 p-2.5 md:p-4 rounded-xl min-w-0">
                                         <div className="font-bold text-gray-900 text-sm md:text-base min-w-0 mb-3"><FitText>{t('f123')}</FitText></div>
                                         <div className="text-xs text-gray-500 mb-3">{t('f124')}</div>
-                                        <div className="grid grid-cols-3 md:grid-cols-2 gap-2">
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-2.5">
                                             {tGroup('TERRAIN_TOURISTIQUE_ZONE', TERRAIN_TOURISTIQUE_ZONE).map((x) => (
                                                 <label key={x.id} className="flex items-center gap-2 cursor-pointer font-medium text-gray-700 hover:text-gray-900">
                                                     <input type="radio" value={x.id} {...register("terrainTouristiqueZone")} className="accent-[#00BFA6] w-4 h-4 shrink-0" />
-                                                    <FitText className="flex-1">{x.label}</FitText>
+                                                    <span className="flex-1 min-w-0 text-sm md:text-base leading-snug">{x.label}</span>
                                                 </label>
                                             ))}
                                         </div>
@@ -6152,38 +6161,38 @@ function DepositPageComponent() {
                             <section className="space-y-4 md:space-y-6">
                                 <h2 className="text-base md:text-xl font-bold text-gray-900 border-b pb-2 flex items-center gap-2">
                                     <Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f125')}</h2>
-                                <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-3 gap-3 md:gap-5 items-end">
+                                {/* Toutes les mesures + l'état général dans une seule grille de 3 colonnes : l'état se met à côté de la façade linéaire */}
+                                <div className="grid grid-cols-3 gap-2.5 md:gap-5 items-end">
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f020')}</FitText></label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f020')}</label>
                                         <input {...register("immeubleSurfaceTerrain")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f373')} />
                                     </div>
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f126')}</FitText></label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f126')}</label>
                                         <input {...register("immeubleSurfaceBatie")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f374')} />
                                     </div>
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f127')}</FitText></label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f127')}</label>
                                         <input {...register("immeubleLargeur")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f359')} />
                                     </div>
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f128')}</FitText></label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f128')}</label>
                                         <input {...register("immeubleNbEtages")} type="number" min="1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f375')} />
                                     </div>
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f129')}</FitText></label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f129')}</label>
                                         <input {...register("immeubleHsp")} type="number" min="0" step="0.1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f376')} />
                                     </div>
                                     <div>
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f130')}</FitText></label>
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f130')}</label>
                                         <input {...register("immeubleNbRideaux")} type="number" min="0" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f377')} />
                                     </div>
-                                    <div className="md:col-span-3">
-                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2"><FitText>{t('f131')}</FitText></label>
+                                    <div className="self-start">
+                                        <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f131')}</label>
                                         <input {...register("immeubleFacadeLineaire")} type="number" min="0" step="0.1" onKeyDown={(e) => ["-","e","E","+"].includes(e.key) && e.preventDefault()} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium" placeholder={t('f378')} />
                                     </div>
-                                </div>
-                                <div>
-                                    <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1.5 md:mb-3"><FitText>{t('f132')}</FitText></label>
+                                    <div className="col-span-2 self-start min-w-0">
+                                    <label className="block text-xs md:text-sm font-bold text-gray-900 mb-1 md:mb-2 leading-tight">{t('f132')}</label>
                                     {/* Liste déroulante (les 3 cartes débordaient de l'écran sur mobile) ; description de l'état choisi dessous */}
                                     <SelectMenu {...register("immeubleEtatGlobal")} className="w-full p-3 border-2 border-gray-200 rounded-xl bg-white focus:ring-2 focus:ring-[#00BFA6] font-medium text-gray-900">
                                         <option value="">{t('f042')}</option>
@@ -6195,6 +6204,7 @@ function DepositPageComponent() {
                                         const sel = tGroup('IMMEUBLE_ETAT_GLOBAL', IMMEUBLE_ETAT_GLOBAL).find((eg) => eg.id === watch("immeubleEtatGlobal"))
                                         return sel?.desc ? <p className="mt-2 text-xs md:text-sm text-gray-500">{sel.desc}</p> : null
                                     })()}
+                                    </div>
                                 </div>
                             </section>
 
@@ -10219,7 +10229,7 @@ function DepositPageComponent() {
                                             disabled={isSubmitting}
                                             className="w-full sm:w-auto bg-[#00BFA6] hover:bg-[#00908A] text-white px-8 py-3 text-base md:text-lg font-bold"
                                         >
-                                            {isSubmitting ? t("publishing") : t("publishListing")}
+                                            {isSubmitting ? `${t("publishing")}${uploadProgress !== null ? ` ${uploadProgress} %` : ""}` : t("publishListing")}
                                         </Button>
                                     </div>
                                 </div>

@@ -34,7 +34,7 @@ export function MobileBottomNav() {
   const isMessages = pathname.startsWith("/profile/messages")
 
   const tabClass = (active: boolean) =>
-    `flex flex-col items-center justify-center gap-1 flex-1 h-full text-[11px] font-bold transition-colors ${
+    `flex flex-col items-center justify-center gap-1 h-full text-[11px] font-bold transition-colors ${
       active ? "text-[#0094BD] dark:text-[#0094BD]" : "text-gray-400 dark:text-white/40"
     }`
 
@@ -73,7 +73,9 @@ export function MobileBottomNav() {
         className="fixed bottom-0 inset-x-0 z-[65] lg:hidden bg-white dark:bg-[#022229] border-t border-gray-100 dark:border-white/10 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] pb-[env(safe-area-inset-bottom)]"
         aria-label={t("navHome")}
       >
-        <div className="flex items-stretch h-16">
+        {/* Grille de 5 colonnes : le « + » reste au centre exact de l'écran depuis le retrait de l'onglet Profil ;
+            Messages occupe les 2 colonnes de droite. */}
+        <div className="grid grid-cols-5 items-stretch h-16">
           <Link href="/" className={tabClass(isHome)}>
             <Home className="h-5 w-5" strokeWidth={isHome ? 2.5 : 2} />
             {t("navHome")}
@@ -84,7 +86,7 @@ export function MobileBottomNav() {
           </Link>
 
           {/* Action centrale surélevée — ouvre le tiroir Déposer / Confier / Demandes */}
-          <div className="flex-1 flex items-center justify-center relative">
+          <div className="flex items-center justify-center relative">
             <button
               type="button"
               onClick={() => setIsSheetOpen((v) => !v)}
@@ -95,7 +97,7 @@ export function MobileBottomNav() {
             </button>
           </div>
 
-          <Link href="/profile/messages" className={tabClass(isMessages)}>
+          <Link href="/profile/messages" className={`${tabClass(isMessages)} col-span-2`}>
             <MessageSquare className="h-5 w-5" strokeWidth={isMessages ? 2.5 : 2} />
             {t("navMessages")}
           </Link>
