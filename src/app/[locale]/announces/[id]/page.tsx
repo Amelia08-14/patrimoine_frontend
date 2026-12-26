@@ -1173,24 +1173,24 @@ export default function AnnounceDetailsPage() {
                 <div className="contents sm:flex sm:flex-col sm:gap-2 sm:min-w-0 sm:flex-1">
                   <div className="order-1 flex flex-wrap items-center gap-x-2 gap-y-1 sm:gap-3 min-w-0">
                       {/* Type de bien puis étiquettes d'état sur la même ligne */}
-                      <span className="text-sm font-bold text-[#00BFA6] uppercase tracking-wide">{propertyTypeLabel}</span>
+                      <span className="text-[13px] sm:text-sm font-bold text-[#00BFA6] uppercase sm:tracking-wide">{propertyTypeLabel}</span>
                       {isHangarRental && hangar?.globalState && (
-                          <span className="px-3 py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-xs font-bold rounded-full border border-[#00BFA6]/20">
+                          <span className="px-2 py-0.5 sm:px-3 sm:py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-[11px] sm:text-xs font-bold rounded-full border border-[#00BFA6]/20">
                               {L(hangar.globalState)}
                           </span>
                       )}
                       {isFactoryRental && industrialFactory?.globalState && (
-                          <span className="px-3 py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-xs font-bold rounded-full border border-[#00BFA6]/20">
+                          <span className="px-2 py-0.5 sm:px-3 sm:py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-[11px] sm:text-xs font-bold rounded-full border border-[#00BFA6]/20">
                               {L(industrialFactory.globalState)}
                           </span>
                       )}
                       {isColdRoomRental && coldRoom?.etatGlobal && (
-                          <span className="px-3 py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-xs font-bold rounded-full border border-[#00BFA6]/20">
+                          <span className="px-2 py-0.5 sm:px-3 sm:py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-[11px] sm:text-xs font-bold rounded-full border border-[#00BFA6]/20">
                               {L(coldRoom.etatGlobal)}
                           </span>
                       )}
                       {property.state && (
-                          <span className="px-3 py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-xs font-bold rounded-full border border-[#00BFA6]/20">
+                          <span className="px-2 py-0.5 sm:px-3 sm:py-1 bg-[#00BFA6]/10 text-[#00BFA6] text-[11px] sm:text-xs font-bold rounded-full border border-[#00BFA6]/20">
                               {L(property.state)}
                           </span>
                       )}
@@ -1887,16 +1887,16 @@ export default function AnnounceDetailsPage() {
               {/* 4 colonnes Informations Générales */}
               {industrialFactory && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+                  <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-6">
 
                     {/* Colonne 1: État & Type de location */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <Key className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f027')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f027')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {industrialFactory.rentalType && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f028')}</span>
@@ -1934,12 +1934,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Colonne 2: Emplacement & Logistique */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <MapPin className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f033')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f033')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {industrialFactory.logistics?.situation?.length > 0 && (
                           <div className="fiche-row flex flex-col gap-2 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f034')}</span>
@@ -1970,12 +1970,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Colonne 3: Annexes & Commodités */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <Layers className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f037')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f037')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {industrialFactory.annexes?.offices != null && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f038')}</span>
@@ -2018,12 +2018,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Colonne 4: Énergie & Fluides + Sécurité incendie */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <Zap className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f042')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f042')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {(industrialFactory.energy?.transformerKva != null || industrialFactory.energy?.forceMotrice380) && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f043')}</span>
@@ -2102,7 +2102,7 @@ export default function AnnounceDetailsPage() {
               {/* Description */}
               {announce.shortDescription && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                  <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                     <FileText className="h-5 w-5 text-[#00BFA6]" />{t('f050')}</h2>
                   <p className="text-gray-600 dark:text-white/60 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{lcName(announce.shortDescription, announce.shortDescriptionAr, announce.shortDescriptionEn)}</p>
                 </div>
@@ -2116,17 +2116,17 @@ export default function AnnounceDetailsPage() {
             <>
               {coldRoom && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+                  <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-6">
 
                     {/* Col 1 — Configuration & Structure */}
                     {/* Col 1 — Configuration */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                         <Layers className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f030')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f030')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {coldRoom.structureType && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f005')}</span>
@@ -2165,12 +2165,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Col 2 — Équipements */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                         <Zap className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f053')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f053')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {coldRoom.typeFroid?.length > 0 && (
                           <div className="fiche-row flex flex-col gap-2 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f054')}</span>
@@ -2229,12 +2229,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Col 3 — Localisation et modalités */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                         <MapPin className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f061')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f061')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {coldRoom.localisation?.length > 0 && (
                           <div className="fiche-row flex flex-col gap-2 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f034')}</span>
@@ -2255,7 +2255,7 @@ export default function AnnounceDetailsPage() {
                             </div>
                           </div>
                         )}
-                        <div className="border-b border-gray-100 dark:border-white/10" />
+                        <div className="hidden md:block border-b border-gray-100 dark:border-white/10" />
                         {coldRoom.modeGestion && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f063')}</span>
@@ -2286,12 +2286,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Col 4 — Annexes */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                         <LayoutGrid className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f037')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f037')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {coldRoom.annexes?.offices != null && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f038')}</span>
@@ -2338,7 +2338,7 @@ export default function AnnounceDetailsPage() {
               {/* Description */}
               {announce.shortDescription && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                  <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                     <FileText className="h-5 w-5 text-[#00BFA6]" />{t('f050')}</h2>
                   <p className="text-gray-600 dark:text-white/60 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{lcName(announce.shortDescription, announce.shortDescriptionAr, announce.shortDescriptionEn)}</p>
                 </div>
@@ -2351,16 +2351,16 @@ export default function AnnounceDetailsPage() {
           {(isTerrainRental || isTerrainTouristiqueProperty || isTerrainAgricoleProperty) && (
             <>
               <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
+                <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-6">
 
                   {/* Col 1 — Caractéristiques physiques */}
-                  <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                  <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                     <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                       <Ruler className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                      <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f066')}</h3>
+                      <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f066')}</h3>
                     </div>
-                    <div className="space-y-0.5 md:space-y-3">
+                    <div className="fiche-rows space-y-0.5 md:space-y-3">
                       {property.landArea != null && (
                         <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                           <span className="text-gray-500 dark:text-white/50 text-xs">{t('f067')}</span>
@@ -2395,12 +2395,12 @@ export default function AnnounceDetailsPage() {
                   </div>
 
                   {/* Col 2 — Statut & Documents */}
-                  <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                  <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                     <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                       <FileText className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                      <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f070')}</h3>
+                      <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f070')}</h3>
                     </div>
-                    <div className="space-y-0.5 md:space-y-3">
+                    <div className="fiche-rows space-y-0.5 md:space-y-3">
                       {terrain?.statutZone?.length > 0 && (
                         <div className="fiche-row flex flex-col gap-2 py-1.5 border-b border-gray-100 dark:border-white/10">
                           <span className="text-gray-500 dark:text-white/50 text-xs">{t('f071')}</span>
@@ -2426,12 +2426,12 @@ export default function AnnounceDetailsPage() {
 
                   {/* Col 3 — Viabilisation (non affiché pour agricole et touristique) */}
                   {!isTerrainAgricoleProperty && !isTerrainTouristiqueProperty && (
-                  <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                  <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                     <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                       <Zap className="h-5 w-5 text-[#00BFA6] mt-0.5 shrink-0" />
-                      <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f013')}</h3>
+                      <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f013')}</h3>
                     </div>
-                    <div className="space-y-0.5 md:space-y-3">
+                    <div className="fiche-rows space-y-0.5 md:space-y-3">
                       <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                         <span className="text-gray-500 dark:text-white/50 text-xs">{t('f073')}</span>
                         <span className={`font-bold text-sm ${terrain?.viabilise ? "text-[#00BFA6]" : "text-orange-600"}`}>
@@ -2458,7 +2458,7 @@ export default function AnnounceDetailsPage() {
               {/* Description */}
               {announce.shortDescription && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                  <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                     <FileText className="h-5 w-5 text-[#00BFA6]" />{t('f050')}</h2>
                   <p className="text-gray-600 dark:text-white/60 leading-relaxed whitespace-pre-line break-words [overflow-wrap:anywhere]">{lcName(announce.shortDescription, announce.shortDescriptionAr, announce.shortDescriptionEn)}</p>
                 </div>
@@ -2473,10 +2473,10 @@ export default function AnnounceDetailsPage() {
               {/* Description et type d'utilisation — même emplacement/mise en page que pour les autres types de biens */}
               {hangar && (announce.shortDescription || hangar.usage?.length > 0) && (
                   <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
                           {announce.shortDescription && (
                               <div className="min-w-0">
-                                  <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                                  <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                       <Layers className="h-5 w-5 text-[#00BFA6]" />{t('f050')}</h2>
                                   <p className="text-gray-600 dark:text-white/60 leading-relaxed text-sm md:text-base break-words [overflow-wrap:anywhere]">
                                       {lcName(announce.shortDescription, announce.shortDescriptionAr, announce.shortDescriptionEn)}
@@ -2486,11 +2486,11 @@ export default function AnnounceDetailsPage() {
 
                           {hangar.usage?.length > 0 && (
                               <div>
-                                  <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                                  <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                       <Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f075')}</h2>
                                   <div className="flex flex-wrap gap-2">
                                       {hangar.usage.map((u: string) => (
-                                          <span key={u} className="px-3 py-1.5 rounded-full bg-[#00BFA6]/10 text-[#00BFA6] font-bold text-sm">{L(u)}</span>
+                                          <span key={u} className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-full bg-[#00BFA6]/10 text-[#00BFA6] font-bold text-[11px] sm:text-sm">{L(u)}</span>
                                       ))}
                                   </div>
                               </div>
@@ -2501,21 +2501,21 @@ export default function AnnounceDetailsPage() {
 
               {hangar && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
+                  <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-6">
 
                     {/* Col 1 — Infrastructure */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <Ruler className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f076')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f076')}</h3>
                       </div>
 
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {/* Matériaux Infrastructure */}
                         {(hangar.usage?.length > 0 || hangar.toiture?.toleTH40 || hangar.toiture?.panneauxSandwich || hangar.toiture?.autre || hangar.sol?.beton || hangar.sol?.resineEpoxy || hangar.sol?.autre) && (
-                          <div className="space-y-0.5 md:space-y-3">
+                          <div className="contents md:block md:space-y-3">
                             {hangar.usage?.length > 0 && (
                               <div className="fiche-row flex flex-col gap-2 py-1.5 border-b border-gray-100 dark:border-white/10">
                                 <span className="text-gray-500 dark:text-white/50 text-xs">{t('f075')}</span>
@@ -2552,12 +2552,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Col 2 — Emplacement */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <MapPin className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f033')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f033')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {hangar.logistics?.situation?.length > 0 && (
                           <div className="fiche-row flex flex-col gap-2 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f034')}</span>
@@ -2583,12 +2583,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Col 3 — Annexes & Commodités */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <Layers className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f037')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f037')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {hangar.annexes?.offices != null && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f038')}</span>
@@ -2631,12 +2631,12 @@ export default function AnnounceDetailsPage() {
                     </div>
 
                     {/* Col 4 — Énergie & Fluides + Sécurité incendie */}
-                    <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col gap-1.5 md:gap-4">
+                    <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col gap-1.5 md:gap-4">
                       <div className="flex items-center gap-2">
                         <Zap className="h-5 w-5 text-[#00BFA6]" />
-                        <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f042')}</h3>
+                        <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white">{t('f042')}</h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-3">
+                      <div className="fiche-rows space-y-0.5 md:space-y-3">
                         {(hangar.energy?.transformerKva != null || hangar.energy?.forceMotrice380) && (
                           <div className="fiche-row flex flex-col gap-1 py-1.5 border-b border-gray-100 dark:border-white/10">
                             <span className="text-gray-500 dark:text-white/50 text-xs">{t('f043')}</span>
@@ -2722,10 +2722,10 @@ export default function AnnounceDetailsPage() {
           {isHotelRental && hotel && (
             <>
               <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10 flex items-center gap-2">
+                <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10 flex items-center gap-2">
                   <Star className="h-5 w-5 text-[#00BFA6]" />{t('htlSectionClassification')}
                 </h2>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-6">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 md:gap-6">
                   {hotel.classement && (
                     <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-3.5 md:p-5 fiche-row flex flex-col gap-2">
                       <span className="text-gray-500 dark:text-white/50 text-xs uppercase tracking-wide font-bold">{t('htlClassement')}</span>
@@ -2755,10 +2755,10 @@ export default function AnnounceDetailsPage() {
 
               {(hotel.rooms || []).length > 0 && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10 flex items-center gap-2">
+                  <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10 flex items-center gap-2">
                     <BedDouble className="h-5 w-5 text-[#00BFA6]" />{t('htlSectionRooms')}
                   </h2>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-6">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-6">
                     {hotel.rooms.map((room: any, idx: number) => (
                       <div key={idx} className="rounded-2xl border border-gray-100 dark:border-white/10 overflow-hidden">
                         <div className="bg-gray-50/60 dark:bg-white/5 px-5 py-3 border-b border-gray-100 dark:border-white/10 flex items-center justify-between gap-3">
@@ -2794,10 +2794,10 @@ export default function AnnounceDetailsPage() {
 
               {((hotel.lingeMaison || []).length > 0 || (hotel.hygiene || []).length > 0) && (
                 <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10 flex items-center gap-2">
+                  <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10 flex items-center gap-2">
                     <Droplet className="h-5 w-5 text-[#00BFA6]" />{t('htlSectionServices')}
                   </h2>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 md:gap-6">
                     {(hotel.lingeMaison || []).length > 0 && (
                       <div>
                         <span className="text-gray-500 dark:text-white/50 text-xs uppercase tracking-wide font-bold block mb-2.5">{t('htlLingeLabel')}</span>
@@ -2832,12 +2832,12 @@ export default function AnnounceDetailsPage() {
           {/* ===== SECTION SHOWROOM ===== */}
           {isShowroomProperty && showroom && (
             <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-              <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f086')}</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f086')}</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
                 {/* Superficies & Dimensions */}
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f087')}</h3>
-                  <div className="space-y-2">
+                  <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f087')}</h3>
+                  <div className="fiche-rows space-y-2">
                     {showroom.surfaces?.terrain != null && <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f067')}</span><span className="font-bold">{showroom.surfaces.terrain} m²</span></div>}
                     {showroom.surfaces?.batie != null && <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f088')}</span><span className="font-bold">{showroom.surfaces.batie} m²</span></div>}
                     {showroom.dimensions?.niveaux != null && <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f089')}</span><span className="font-bold">{showroom.dimensions.niveaux}</span></div>}
@@ -2850,8 +2850,8 @@ export default function AnnounceDetailsPage() {
                 <div className="space-y-4 md:space-y-6">
                   {(showroom.style || showroom.structure) && (
                     <div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Building2 className="h-5 w-5 text-[#00BFA6]" />{t('f093')}</h3>
-                      <div className="space-y-2">
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Building2 className="h-5 w-5 text-[#00BFA6]" />{t('f093')}</h3>
+                      <div className="fiche-rows space-y-2">
                         {showroom.style && <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f094')}</span><span className="font-bold">{L(showroom.style)}</span></div>}
                         {showroom.structure && <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f005')}</span><span className="font-bold">{L(showroom.structure)}</span></div>}
                       </div>
@@ -2859,8 +2859,8 @@ export default function AnnounceDetailsPage() {
                   )}
                   {showroom.visibilite && (
                     <div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f095')}</h3>
-                      <div className="space-y-2">
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f095')}</h3>
+                      <div className="fiche-rows space-y-2">
                         <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f096')}</span><span className="font-bold">{showroom.visibilite.autoroute ? "Oui" : "Non"}</span></div>
                         {showroom.visibilite.axeRoutier && <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f097')}</span><span className="font-bold">{showroom.visibilite.axeRoutier}</span></div>}
                       </div>
@@ -2875,14 +2875,14 @@ export default function AnnounceDetailsPage() {
           {/* ===== SECTION LOCAL COMMERCIAL ===== */}
           {isLocalCommercialProperty && local && (
             <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-              <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f098')}</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f098')}</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
                 {/* Environnement & Usage */}
                 <div className="space-y-4 md:space-y-6">
                   {local.environnement && (
                     <div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 flex items-center gap-2"><MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f099')}</h3>
-                      <div className="space-y-1 text-sm">
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 flex items-center gap-2"><MapPin className="h-5 w-5 text-[#00BFA6]" />{t('f099')}</h3>
+                      <div className="fiche-rows space-y-1 text-sm">
                         <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f100')}</span><span className="font-bold">{L(local.environnement)}</span></div>
                         {local.environnementAutre && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f101')}</span><span className="font-bold">{local.environnementAutre}</span></div>}
                       </div>
@@ -2890,8 +2890,8 @@ export default function AnnounceDetailsPage() {
                   )}
                   {local.emplacement && (
                     <div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 flex items-center gap-2"><Truck className="h-5 w-5 text-[#00BFA6]" />{t('f102')}</h3>
-                      <div className="space-y-1 text-sm">
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 flex items-center gap-2"><Truck className="h-5 w-5 text-[#00BFA6]" />{t('f102')}</h3>
+                      <div className="fiche-rows space-y-1 text-sm">
                         {local.emplacement.zoneType && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f103')}</span><span className="font-bold">{L(local.emplacement.zoneType)}</span></div>}
                         {local.emplacement.fluxPieton && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f104')}</span><span className="font-bold">{L(local.emplacement.fluxPieton)}</span></div>}
                         {local.emplacement.fluxVehicules && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f105')}</span><span className="font-bold">{L(local.emplacement.fluxVehicules)}</span></div>}
@@ -2900,22 +2900,22 @@ export default function AnnounceDetailsPage() {
                   )}
                   {local.usage && (
                     <div>
-                      <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 flex items-center gap-2"><Key className="h-5 w-5 text-[#00BFA6]" />{t('f106')}</h3>
-                      <span className="inline-block bg-[#00BFA6]/10 text-[#00BFA6] px-3 py-1 rounded-full text-sm font-bold">{L(local.usage)}</span>
+                      <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-3 flex items-center gap-2"><Key className="h-5 w-5 text-[#00BFA6]" />{t('f106')}</h3>
+                      <span className="inline-block bg-[#00BFA6]/10 text-[#00BFA6] px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-sm font-bold">{L(local.usage)}</span>
                     </div>
                   )}
                 </div>
                 {/* Dimensions */}
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f087')}</h3>
-                  <div className="space-y-2 text-sm">
+                  <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Ruler className="h-5 w-5 text-[#00BFA6]" />{t('f087')}</h3>
+                  <div className="fiche-rows space-y-2 text-sm">
                     {local.surfaces?.total != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f107')}</span><span className="font-bold">{local.surfaces.total} m²</span></div>}
                     {local.surfaces?.vitrineLongueur != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f108')}</span><span className="font-bold">{local.surfaces.vitrineLongueur} ml</span></div>}
                     {local.surfaces?.largeur != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f007')}</span><span className="font-bold">{local.surfaces.largeur} m</span></div>}
                     {local.surfaces?.profondeur != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f092')}</span><span className="font-bold">{local.surfaces.profondeur} m</span></div>}
                     {local.surfaces?.hauteurPlafond != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f090')}</span><span className="font-bold">{local.surfaces.hauteurPlafond} m</span></div>}
                     {local.mezzanine?.present === true && (
-                      <div className="mt-2 pt-2 border-t border-gray-100 dark:border-white/10">
+                      <div className="contents md:block mt-2 pt-2 border-t border-gray-100 dark:border-white/10">
                         <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f109')}</span><span className="font-bold text-[#00BFA6]">{t('f019')}</span></div>
                         {local.mezzanine.surface != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f110')}</span><span className="font-bold">{local.mezzanine.surface} m²</span></div>}
                       </div>
@@ -2931,12 +2931,12 @@ export default function AnnounceDetailsPage() {
           {/* ===== SECTION BLOC ADMINISTRATIF ===== */}
           {isBlocAdministratifProperty && bloc && (
             <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-              <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f111')}</h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-8">
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f111')}</h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 md:gap-8">
                 {/* Structure */}
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Building2 className="h-5 w-5 text-[#00BFA6]" />{t('f005')}</h3>
-                  <div className="space-y-2 text-sm">
+                  <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Building2 className="h-5 w-5 text-[#00BFA6]" />{t('f005')}</h3>
+                  <div className="fiche-rows space-y-2 text-sm">
                     {bloc.surfaces?.terrain != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f067')}</span><span className="font-bold">{bloc.surfaces.terrain} m²</span></div>}
                     {bloc.surfaces?.batie != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f112')}</span><span className="font-bold">{bloc.surfaces.batie} m²</span></div>}
                     {bloc.structure?.etages != null && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f113')}</span><span className="font-bold">{bloc.structure.etages}</span></div>}
@@ -2946,8 +2946,8 @@ export default function AnnounceDetailsPage() {
                 </div>
                 {/* Espace */}
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Users className="h-5 w-5 text-[#00BFA6]" />{t('f115')}</h3>
-                  <div className="space-y-2 text-sm">
+                  <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Users className="h-5 w-5 text-[#00BFA6]" />{t('f115')}</h3>
+                  <div className="fiche-rows space-y-2 text-sm">
                     {bloc.espace?.typeEspace && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f116')}</span><span className="font-bold">{L(bloc.espace.typeEspace)}</span></div>}
                     {bloc.espace?.typeCloisonnement?.length > 0 && (
                       <div className="fiche-row py-1 md:py-0">
@@ -2959,8 +2959,8 @@ export default function AnnounceDetailsPage() {
                 </div>
                 {/* Connectivité */}
                 <div>
-                  <h3 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Zap className="h-5 w-5 text-[#00BFA6]" />{t('f118')}</h3>
-                  <div className="space-y-2 text-sm">
+                  <h3 className="text-sm sm:text-lg font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2"><Zap className="h-5 w-5 text-[#00BFA6]" />{t('f118')}</h3>
+                  <div className="fiche-rows space-y-2 text-sm">
                     {bloc.connectivite?.type && <div className="fiche-line flex justify-between gap-3"><span className="text-gray-500 dark:text-white/50">{t('f119')}</span><span className="font-bold">{L(bloc.connectivite.type)}</span></div>}
                     {bloc.connectivite?.typeConnexion?.length > 0 && (
                       <div className="fiche-row py-1 md:py-0">
@@ -2984,9 +2984,9 @@ export default function AnnounceDetailsPage() {
           {/* ===== SECTION TERRAIN AGRICOLE ===== */}
           {isTerrainAgricoleProperty && terrain?.agricole && (
             <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-              <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f122')}</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
-                <div className="space-y-0.5 md:space-y-4">
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f122')}</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
+                <div className="fiche-rows space-y-0.5 md:space-y-4">
                   {(terrain.agricole.unite) && (
                     <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f123')}</span><span className="font-bold">{L(terrain.agricole.unite)}</span></div>
                   )}
@@ -3003,7 +3003,7 @@ export default function AnnounceDetailsPage() {
                     <div className="fiche-line flex justify-between gap-3 text-sm"><span className="text-gray-500 dark:text-white/50">{t('f125')}</span><span className="font-bold">{L(terrain.agricole.ensoleillement)}</span></div>
                   )}
                 </div>
-                <div className="space-y-0.5 md:space-y-4">
+                <div className="fiche-rows space-y-0.5 md:space-y-4">
                   {terrain.agricole.ressourcesEau?.length > 0 && (
                     <div className="fiche-row py-1 md:py-0">
                       <span className="text-sm text-gray-500 dark:text-white/50 block md:mb-2">{t('f126')}</span>
@@ -3028,11 +3028,11 @@ export default function AnnounceDetailsPage() {
           {/* Nouvelle section : Description et informations spécifiques */}
           {!isSpecialRental && !isSaleDemolition && (announce.shortDescription || property.usageType || buildingUsageTypes.length > 0) && (
               <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mb-4 sm:mb-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
                       {/* Description Courte */}
                       {announce.shortDescription && (
                           <div className="min-w-0 md:col-span-2">
-                              <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                              <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                   <Layers className="h-5 w-5 text-[#00BFA6]" />{t('f050')}</h2>
                               <p className="text-gray-600 dark:text-white/60 leading-relaxed text-sm md:text-base break-words [overflow-wrap:anywhere]">
                                   {lcName(announce.shortDescription, announce.shortDescriptionAr, announce.shortDescriptionEn)}
@@ -3043,11 +3043,11 @@ export default function AnnounceDetailsPage() {
                       {/* Cadre et mode de vie — environnement (choix multiple) : sur la même ligne que « Usage », sous la description pleine largeur */}
                       {buildingUsageTypes.length > 0 && (
                           <div className="min-w-0">
-                              <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                              <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                   <Users className="h-5 w-5 text-[#00BFA6]" />{t('f128')}</h2>
                               <div className="flex flex-wrap gap-2">
                                   {buildingUsageTypes.map((u: string) => (
-                                      <span key={u} className="px-3 py-1.5 rounded-full bg-[#00BFA6]/10 text-[#00BFA6] font-bold text-sm">
+                                      <span key={u} className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-full bg-[#00BFA6]/10 text-[#00BFA6] font-bold text-[11px] sm:text-sm">
                                           {L(u)}
                                       </span>
                                   ))}
@@ -3058,7 +3058,7 @@ export default function AnnounceDetailsPage() {
                       {/* Usage / Type d'accès — choix unique (villa / niveau de villa) */}
                       {property.usageType && normalizedPropertyType !== "IMMEUBLE_RESIDENTIEL" && (
                           <div className="min-w-0">
-                              <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                              <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                   <Users className="h-5 w-5 text-[#00BFA6]" />
                                   {normalizedPropertyType === "NIVEAU_VILLA" ? t('f181') : t('f180')}
                               </h2>
@@ -3110,19 +3110,19 @@ export default function AnnounceDetailsPage() {
 
           {/* Informations Générales (Detailed) - Résidentiel uniquement */}
           {!isSpecialRental && <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10">
-              <h2 className="text-lg sm:text-2xl font-bold text-gray-900 dark:text-white mb-3 pb-3 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
+              <h2 className="text-base sm:text-2xl font-bold text-gray-900 dark:text-white mb-2.5 pb-2 sm:mb-8 sm:pb-4 border-b border-gray-100 dark:border-white/10">{t('f026')}</h2>
 
-              <div className={isSaleDemolition ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-6"}>
+              <div className={isSaleDemolition ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 md:gap-6" : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2.5 md:gap-6"}>
                   {/* Colonne 01: Espace de Vie */}
                   {!isSaleDemolition && (
-                  <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                  <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                           <BedDouble className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                          <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">
+                          <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">
                               {normalizedPropertyType === "APPARTEMENT_COMMERCIAL" ? t('adSpaceExploited') : t('adLivingSpace')}
                           </h3>
                       </div>
-                      <div className="grid grid-cols-2 gap-x-5 content-start md:block md:space-y-4 flex-1">
+                      <div className="fiche-rows md:space-y-4 flex-1">
                           <div className="flex justify-between items-center gap-2 py-1.5 border-b border-gray-50 dark:border-white/5">
                               <span className="text-gray-500 dark:text-white/50 text-[13px] md:text-sm">{t('f140')}</span>
                               <span className="font-bold text-gray-900 dark:text-white">{property.nbPieces || 0}</span>
@@ -3143,7 +3143,7 @@ export default function AnnounceDetailsPage() {
                               <span className="text-gray-500 dark:text-white/50 text-[13px] md:text-sm">{t('f144')}</span>
                               <span className="font-bold text-gray-900 dark:text-white">{property.nbBathrooms || 0}</span>
                           </div>
-                          <div className="fiche-row col-span-2 flex flex-col gap-2 pt-1">
+                          <div className="fiche-row flex flex-col gap-2 pt-1">
                               <span className="text-gray-500 dark:text-white/50 text-sm">{t('f145')}</span>
                               <div className="flex flex-wrap gap-2">
                                   {bathroomTypes.length > 0 ? (
@@ -3172,15 +3172,15 @@ export default function AnnounceDetailsPage() {
 
                   {/* Colonne 02: Cuisine et équipements */}
                   {!isSaleDemolition && normalizedPropertyType !== "IMMEUBLE_RESIDENTIEL" && (
-                  <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                  <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                           <Wind className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                          <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">
+                          <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">
                               <span className="xl:hidden">{t('f148')}</span>
                               <span className="hidden xl:inline">{t('f149')}</span>
                           </h3>
                       </div>
-                      <div className="space-y-0.5 md:space-y-4 flex-1">
+                      <div className="fiche-rows space-y-0.5 md:space-y-4 flex-1">
                           <div className="fiche-row flex flex-col gap-2 border-b border-gray-50 dark:border-white/5 pb-1.5 md:pb-4">
                               <span className="text-gray-500 dark:text-white/50 text-sm">{t('f150')}</span>
                               {property.kitchenType && (
@@ -3215,12 +3215,12 @@ export default function AnnounceDetailsPage() {
 
                   {/* Colonne 02 (Immeuble): Composition de l'immeuble */}
                   {normalizedPropertyType === "IMMEUBLE_RESIDENTIEL" && !isSaleBuildingDemolition && buildingTypology && (
-                      <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                      <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                           <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                               <Building2 className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                              <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f152')}</h3>
+                              <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f152')}</h3>
                           </div>
-                          <div className="space-y-0.5 md:space-y-3 flex-1">
+                          <div className="fiche-rows space-y-0.5 md:space-y-3 flex-1">
                               {buildingTypology.apartmentTypology && (
                                   <div className="flex justify-between items-center gap-2 py-1.5 border-b border-gray-50 dark:border-white/5">
                                       <span className="text-gray-500 dark:text-white/50 text-sm">{t('f153')}</span>
@@ -3282,10 +3282,10 @@ export default function AnnounceDetailsPage() {
                   )}
 
                   {/* Colonne 03: Commodités et compteurs */}
-                  <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                  <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                       <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                           <Check className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                          <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f157')}</h3>
+                          <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f157')}</h3>
                       </div>
                       {/* Mise en page revue le 08/11/2026 (retour client, mobile) : une ligne par famille —
                           intitulé à gauche dans une colonne fixe, étiquettes à droite — au lieu de titres
@@ -3309,10 +3309,10 @@ export default function AnnounceDetailsPage() {
                           return (
                               <div className="flex-1 flex flex-col">
                                   {rows.length > 0 ? (
-                                      <dl className="divide-y divide-gray-100 dark:divide-white/10">
+                                      <dl className="fiche-rows md:divide-y divide-gray-100 dark:divide-white/10">
                                           {rows.map((r) => (
-                                              <div key={r.key} className="grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] gap-3 py-1.5 md:py-3 first:pt-0 items-start">
-                                                  <dt className="text-[13px] md:text-xs font-medium md:font-bold text-gray-500 dark:text-white/50 leading-snug pt-1 md:pt-1.5 break-words">{r.label}</dt>
+                                              <div key={r.key} className="fiche-row md:grid md:grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] gap-3 md:py-3 first:pt-0 items-start">
+                                                  <dt className="text-[13px] md:text-xs font-medium md:font-bold text-gray-500 dark:text-white/50 leading-snug md:pt-1.5 break-words">{r.label}</dt>
                                                   <dd className="flex flex-wrap justify-end md:justify-start gap-1.5 min-w-0">
                                                       {r.items.map((label: string, idx: number) => (
                                                           <span key={`${r.key}-${idx}`} className={tagNeutralClass}>{label}</span>
@@ -3326,11 +3326,11 @@ export default function AnnounceDetailsPage() {
                                   )}
 
                                   {counters.length > 0 && (
-                                      <div className="mt-2 pt-2.5 md:mt-4 md:pt-4 border-t border-gray-100 dark:border-white/10">
-                                          <h4 className="text-xs font-bold text-gray-500 dark:text-white/50 uppercase tracking-wider mb-2.5">{t('f162')}</h4>
+                                      <div className="mt-1.5 pt-1.5 md:mt-4 md:pt-4 border-t border-gray-100 dark:border-white/10">
+                                          <h4 className="text-xs font-bold text-gray-500 dark:text-white/50 uppercase tracking-wider mb-1.5 md:mb-2.5">{t('f162')}</h4>
                                           <div className="grid grid-cols-3 gap-2">
                                               {counters.map((c) => (
-                                                  <div key={c.key} className={cn('rounded-lg border px-2 py-2 text-center min-w-0', c.cls)}>
+                                                  <div key={c.key} className={cn('rounded-lg border px-2 py-1 md:py-2 text-center min-w-0', c.cls)}>
                                                       <div className="text-[10px] font-bold uppercase truncate">{c.label}</div>
                                                       <div className={cn('text-[11px] font-black mt-0.5 truncate', c.strong)}>{counterValue(c.v)}</div>
                                                   </div>
@@ -3344,10 +3344,10 @@ export default function AnnounceDetailsPage() {
                   </div>
 
                   {isSaleDemolition && (
-                      <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                      <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                           <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                               <FileText className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                              <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f163')}</h3>
+                              <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f163')}</h3>
                           </div>
                           <div className="space-y-0.5 md:space-y-4 flex-1">
                               <div className="flex flex-wrap gap-2">
@@ -3366,12 +3366,12 @@ export default function AnnounceDetailsPage() {
                   )}
 
                   {isSaleDemolition && (
-                      <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                      <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                           <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                               <Handshake className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                              <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f164')}</h3>
+                              <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f164')}</h3>
                           </div>
-                          <div className="space-y-0.5 md:space-y-4 flex-1">
+                          <div className="fiche-rows space-y-0.5 md:space-y-4 flex-1">
                               <div className="fiche-row py-1.5 md:py-0">
                                   <h4 className="text-sm font-medium md:font-bold text-gray-500 md:text-gray-900 dark:text-white/50 md:dark:text-white md:mb-2">{t('f165')}</h4>
                                   <div className="flex flex-wrap gap-2">
@@ -3383,12 +3383,12 @@ export default function AnnounceDetailsPage() {
                   )}
 
                   {isSale && !isSaleDemolition && (
-                      <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                      <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                           <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                               <Handshake className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                              <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f164')}</h3>
+                              <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f164')}</h3>
                           </div>
-                          <div className="space-y-0.5 md:space-y-5 flex-1">
+                          <div className="fiche-rows space-y-0.5 md:space-y-5 flex-1">
                               <div className="fiche-row py-1.5 md:py-0">
                                   <h4 className="text-sm font-medium md:font-bold text-gray-500 md:text-gray-900 dark:text-white/50 md:dark:text-white md:mb-2">{t('f165')}</h4>
                                   <div className="flex flex-wrap gap-2">
@@ -3414,12 +3414,12 @@ export default function AnnounceDetailsPage() {
                   )}
 
                   {isRental && (
-                      <div className="rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent p-3.5 md:p-5 flex flex-col">
+                      <div className="fiche-section rounded-2xl border border-gray-100 dark:border-white/10 bg-gray-50/40 dark:bg-transparent md:p-5 flex flex-col">
                           <div className="flex items-start gap-2 md:min-h-[40px] mb-1.5 md:mb-3">
                               <Search className="h-5 w-5 text-[#00BFA6] mt-0.5" />
-                              <h3 className="text-base md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f167')}</h3>
+                              <h3 className="text-sm md:text-[17px] font-bold text-gray-900 dark:text-white leading-tight">{t('f167')}</h3>
                           </div>
-                          <div className="space-y-0.5 md:space-y-4 flex-1">
+                          <div className="fiche-rows space-y-0.5 md:space-y-4 flex-1">
                               <div className="fiche-row flex flex-col gap-1.5 py-1.5 border-b border-gray-50 dark:border-white/5">
                                   <span className="text-gray-500 dark:text-white/50 text-sm">{t('f168')}</span>
                                   {(() => {
@@ -3481,10 +3481,10 @@ export default function AnnounceDetailsPage() {
 
           {isSaleDemolition && (announce.shortDescription || property.usageType || buildingUsageTypes.length > 0) && (
               <div className="bg-white dark:bg-white/5 p-4 sm:p-8 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 mt-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-8">
                       {announce.shortDescription && (
                           <div className="min-w-0">
-                              <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                              <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                   <Layers className="h-5 w-5 text-[#00BFA6]" />{t('f050')}</h2>
                               <p className="text-gray-600 dark:text-white/60 leading-relaxed text-sm md:text-base break-words [overflow-wrap:anywhere]">
                                   {lcName(announce.shortDescription, announce.shortDescriptionAr, announce.shortDescriptionEn)}
@@ -3494,11 +3494,11 @@ export default function AnnounceDetailsPage() {
 
                       {buildingUsageTypes.length > 0 && (
                           <div>
-                              <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                              <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                   <Users className="h-5 w-5 text-[#00BFA6]" />{t('f128')}</h2>
                               <div className="flex flex-wrap gap-2">
                                   {buildingUsageTypes.map((u: string) => (
-                                      <span key={u} className="px-3 py-1.5 rounded-full bg-[#00BFA6]/10 text-[#00BFA6] font-bold text-sm">
+                                      <span key={u} className="px-2 py-0.5 sm:px-3 sm:py-1.5 rounded-full bg-[#00BFA6]/10 text-[#00BFA6] font-bold text-[11px] sm:text-sm">
                                           {L(u)}
                                       </span>
                                   ))}
@@ -3508,7 +3508,7 @@ export default function AnnounceDetailsPage() {
 
                       {property.usageType && normalizedPropertyType !== "IMMEUBLE_RESIDENTIEL" && (
                           <div>
-                              <h2 className="text-base sm:text-xl font-bold text-gray-900 dark:text-white mb-2 sm:mb-4 flex items-center gap-2">
+                              <h2 className="text-sm sm:text-xl font-bold text-gray-900 dark:text-white mb-1.5 sm:mb-4 flex items-center gap-2">
                                   <Users className="h-5 w-5 text-[#00BFA6]" />
                                   {normalizedPropertyType === "NIVEAU_VILLA" ? t('f181') : t('f180')}
                               </h2>
