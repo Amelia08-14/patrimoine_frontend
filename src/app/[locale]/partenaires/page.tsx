@@ -168,63 +168,63 @@ function PartnerApplicationForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-5 text-left">
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formCompanyName")}</label>
-        <input required value={companyName} onChange={(e) => setCompanyName(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
+    <form onSubmit={handleSubmit} className="grid grid-cols-2 gap-x-3 gap-y-3 sm:gap-5 text-start">
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formCompanyName")}</label>
+        <input required value={companyName} onChange={(e) => setCompanyName(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formContactName")}</label>
-        <input required value={contactName} onChange={(e) => setContactName(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formContactName")}</label>
+        <input required value={contactName} onChange={(e) => setContactName(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formEmail")}</label>
-        <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formEmail")}</label>
+        <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formPhone")}</label>
-        <input required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formPhone")}</label>
+        <input required value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formCategory")}</label>
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formCategory")}</label>
         <SelectMenu
           value={category}
           onChange={(e) => { setCategory(e.target.value as ActivityPole | ""); setSubCategory("") }}
-          className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]"
+          className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm bg-white dark:bg-white/5 focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]"
         >
           <option value="">{t("formCategoryPlaceholder")}</option>
           {partnerCategories.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
         </SelectMenu>
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formSubCategory")}</label>
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formSubCategory")}</label>
         <SelectMenu
           value={subCategory}
           onChange={(e) => setSubCategory(e.target.value)}
           disabled={!category}
-          className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm bg-white dark:bg-white/5 disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]"
+          className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm bg-white dark:bg-white/5 disabled:bg-gray-50 disabled:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]"
         >
           <option value="">{t("formSubCategoryPlaceholder")}</option>
           {category && subCategoriesForPole(category).map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </SelectMenu>
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formWebsite")}</label>
-        <input type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://" className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formWebsite")}</label>
+        <input type="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="https://" className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
       </div>
-      <div>
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formLogo")}</label>
-        <label className="flex items-center gap-2 w-full rounded-xl border border-dashed border-gray-300 dark:border-white/15 px-3.5 py-2.5 text-sm text-gray-500 dark:text-white/50 cursor-pointer hover:border-[#00BFA6] hover:text-[#00BFA6] transition-colors">
+      <div className="min-w-0">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formLogo")}</label>
+        <label className="flex items-center gap-2 w-full rounded-xl border border-dashed border-gray-300 dark:border-white/15 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm text-gray-500 dark:text-white/50 cursor-pointer hover:border-[#00BFA6] hover:text-[#00BFA6] transition-colors">
           <Upload className="h-4 w-4 shrink-0" />
           <span className="truncate">{logo ? logo.name : t("formLogo")}</span>
           <input type="file" accept="image/*" className="hidden" onChange={(e) => setLogo(e.target.files?.[0] || null)} />
         </label>
       </div>
-      <div className="sm:col-span-2">
-        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1.5">{t("formMessage")}</label>
-        <textarea rows={4} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
+      <div className="col-span-2">
+        <label className="block text-xs font-bold text-gray-600 dark:text-white/60 mb-1 sm:mb-1.5 truncate">{t("formMessage")}</label>
+        <textarea rows={3} maxLength={5000} value={message} onChange={(e) => setMessage(e.target.value)} className="w-full rounded-xl border border-gray-200 dark:border-white/10 px-3 py-2 sm:px-3.5 sm:py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#00BFA6]/30 focus:border-[#00BFA6]" />
       </div>
-      <div className="sm:col-span-2 flex flex-col items-center gap-3 pt-2">
+      <div className="col-span-2 flex flex-col items-center gap-3 pt-2">
         {status === "error" && <p className="text-sm text-red-500 font-semibold">{t("formErrorText")}</p>}
         <button
           type="submit"
@@ -427,13 +427,13 @@ export default function PartenairesPage() {
       </div>
 
       <div id="devenir-partenaire" className="bg-white dark:bg-white/5 border-t border-gray-100 dark:border-white/10 scroll-mt-6">
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-[#00BFA6]/10 mb-5">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-16">
+          <div className="text-center mb-5 sm:mb-10">
+            <div className="hidden sm:inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-[#00BFA6]/10 mb-5">
               <Handshake className="h-6 w-6 text-[#00BFA6]" />
             </div>
-            <h2 className="text-2xl font-bold text-[#003B4A] mb-3">{t("becomePartnerTitle")}</h2>
-            <p className="text-gray-500 dark:text-white/50 max-w-xl mx-auto">
+            <h2 className="text-lg sm:text-2xl font-bold text-[#003B4A] dark:text-white mb-1.5 sm:mb-3">{t("becomePartnerTitle")}</h2>
+            <p className="text-sm sm:text-base text-gray-500 dark:text-white/50 max-w-xl mx-auto">
               {t("becomePartnerText")}
             </p>
           </div>

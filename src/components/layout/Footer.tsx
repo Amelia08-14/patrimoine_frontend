@@ -56,9 +56,9 @@ export function Footer() {
           {/* Marque */}
           <div className="text-center lg:text-start lg:w-[32%] lg:shrink-0">
             <div className="h-8 flex items-center justify-center lg:justify-start">
-              <span className="font-brand text-3xl leading-none text-white inline-flex items-center gap-2">
+              <span className="font-brand text-[1.7rem] leading-none whitespace-nowrap text-white inline-flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[#00BFA6]" />
-                Patrimoine
+                Patrimoine Immobilier
               </span>
             </div>
             <span className="mt-2 mx-auto lg:mx-0 block h-0.5 w-8 rounded-full bg-[#00BFA6]" />

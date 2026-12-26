@@ -1,6 +1,7 @@
 "use client"
 
 import { FitText } from "@/components/FitText"
+import { AutoScrollRow } from "@/components/AutoScrollRow"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, MapPin, ChevronLeft, ChevronRight, Search, Building2, Home as HomeIcon, Hotel, Tent, Factory, ConciergeBell, Briefcase, BedDouble as BedDoubleIcon, PartyPopper, Warehouse, Star, Building, Store, Trees, CalendarDays, Users, Mountain, Sparkles, ShieldCheck, Globe2, Headset, Coins, ClipboardList, HandHeart, Apple, PlayCircle, LayoutGrid, ChevronDown, Check, TrendingUp, ShoppingBag } from "lucide-react"
 import { useState, useRef, useEffect, Fragment } from "react"
@@ -17,69 +18,6 @@ import { WILAYAS } from "@/data/wilayas"
 import { COMMUNES } from "@/data/communes"
 import { getCategoryColor } from "@/data/categoryColors"
 import { isLockedCategory } from "@/data/lockedCategories"
-
-// « Explorer par type de bien » — sous lg : UNE ligne défilante (retour client du 08/11/2026), avec deux
-// petites flèches et un défilement automatique d'une carte toutes les 3,5 s qui repart au début en fin
-// de ligne. Pause au survol, au toucher (8 s), onglet masqué ou `prefers-reduced-motion`. Dès lg : la
-// grille de 5 colonnes d'origine (les flèches disparaissent, rien ne défile).
-function ExploreTypesRow({ title, children }: { title: string; children: React.ReactNode }) {
-  const t = useTranslations("HomePage")
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const pausedUntil = useRef(0)
-  const hovered = useRef(false)
-  const reduceMotion = useReducedMotion()
-
-  const step = (dir: 1 | -1) => {
-    const el = scrollerRef.current
-    if (!el) return
-    const card = el.firstElementChild as HTMLElement | null
-    const amount = (card?.offsetWidth || el.clientWidth / 2) + 12
-    const rtl = getComputedStyle(el).direction === "rtl"
-    const atEnd = Math.abs(el.scrollLeft) + el.clientWidth >= el.scrollWidth - 4
-    const atStart = Math.abs(el.scrollLeft) <= 4
-    if (dir === 1 && atEnd) { el.scrollTo({ left: 0, behavior: "smooth" }); return }
-    if (dir === -1 && atStart) { el.scrollTo({ left: (rtl ? -1 : 1) * el.scrollWidth, behavior: "smooth" }); return }
-    el.scrollBy({ left: dir * amount * (rtl ? -1 : 1), behavior: "smooth" })
-  }
-  const nudge = (dir: 1 | -1) => { pausedUntil.current = Date.now() + 8000; step(dir) }
-
-  useEffect(() => {
-    if (reduceMotion) return
-    const id = setInterval(() => {
-      const el = scrollerRef.current
-      if (!el || document.hidden || hovered.current || Date.now() < pausedUntil.current) return
-      if (el.scrollWidth <= el.clientWidth + 4) return // grille lg : rien à faire défiler
-      step(1)
-    }, 3500)
-    return () => clearInterval(id)
-  }, [reduceMotion])
-
-  const arrow = "h-7 w-7 rounded-full border border-gray-200 dark:border-white/15 bg-white dark:bg-white/5 flex items-center justify-center text-gray-500 dark:text-white/60 hover:text-[#00BFA6] hover:border-[#00BFA6] transition-colors"
-  return (
-    <>
-      <div className="flex items-center justify-between gap-3 mb-4">
-        <h2 className="font-brand text-xl text-[#003B4A] dark:text-white">{title}</h2>
-        <div className="flex gap-1.5 lg:hidden">
-          <button type="button" onClick={() => nudge(-1)} aria-label={t("exploreTypesPrev")} className={arrow}>
-            <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
-          </button>
-          <button type="button" onClick={() => nudge(1)} aria-label={t("exploreTypesNext")} className={arrow}>
-            <ChevronRight className="h-4 w-4 rtl:rotate-180" />
-          </button>
-        </div>
-      </div>
-      <div
-        ref={scrollerRef}
-        onMouseEnter={() => { hovered.current = true }}
-        onMouseLeave={() => { hovered.current = false }}
-        onTouchStart={() => { pausedUntil.current = Date.now() + 8000 }}
-        className="flex gap-3 overflow-x-auto snap-x snap-mandatory hide-scrollbar -mx-4 px-4 sm:-mx-6 sm:px-6 scroll-px-4 sm:scroll-px-6 pt-1 pb-2 lg:mx-0 lg:px-0 lg:py-0lg:grid lg:grid-cols-5 lg:overflow-visible"
-      >
-        {children}
-      </div>
-    </>
-  )
-}
 
 // Entrée du hero — le seul moment chorégraphié de la page (le reste reste calme), chaque ligne
 // arrive légèrement après la précédente. `prefers-reduced-motion` désactive le mouvement en
@@ -195,14 +133,14 @@ const CarouselSection = ({ title, categoryId, items }: { title: string, category
 
   return (
     <section
-      className="py-8 bg-white dark:bg-transparent border-b border-gray-100 dark:border-white/10"
+      className="pt-5 pb-4 sm:py-8 bg-white dark:bg-transparent border-b border-gray-100 dark:border-white/10"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-4">
-            <h2 className="text-xl font-bold text-gray-900 dark:text-white capitalize sm:text-2xl">{title}</h2>
+        <div className="mb-2.5 sm:mb-4 flex items-center justify-between gap-3">
+          <div className="flex shrink-0 items-center gap-4">
+            <h2 className="whitespace-nowrap text-lg font-bold text-gray-900 dark:text-white capitalize sm:text-2xl">{title}</h2>
             <div className="hidden gap-2 sm:flex">
               <button
                 onClick={() => scroll('left')}
@@ -225,14 +163,17 @@ const CarouselSection = ({ title, categoryId, items }: { title: string, category
             </div>
           </div>
           <Link href={`/announces?realEstateCategory=${categoryId}`} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs rtl:text-sm font-bold hover:underline sm:text-sm" style={{ color: catColor.hex }}>
-            {t("viewAllListings")} <ArrowRight className="h-4 w-4 rtl:rotate-180" />
+            {/* Libellé court sur mobile : le nom de la catégorie garde toute la place pour tenir sur une ligne. */}
+            <span className="sm:hidden">{t("viewAllShort")}</span>
+            <span className="hidden sm:inline">{t("viewAllListings")}</span>
+            <ArrowRight className="h-4 w-4 rtl:rotate-180" />
           </Link>
         </div>
-        <div className={cn("w-16 h-1 rounded-full mb-6", getCategoryColorById(categoryId))}></div>
+        <div className={cn("w-16 h-1 rounded-full mb-4 sm:mb-6", getCategoryColorById(categoryId))}></div>
 
         <div 
           ref={scrollRef}
-          className="flex gap-6 overflow-x-auto pb-8 snap-x snap-mandatory hide-scrollbar scroll-smooth items-stretch"
+          className="flex gap-6 overflow-x-auto pb-4 sm:pb-8 snap-x snap-mandatory hide-scrollbar scroll-smooth items-stretch"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {items.map((item) => (
@@ -743,8 +684,9 @@ export default function HomePage() {
 
       {/* HERO SECTION — plein écran, photo edge-to-edge avec fondu texte/image */}
       <div className="bg-white dark:bg-transparent">
-        {/* Mobile : hero compact (min 340 px au lieu de 560, retour client du 08/11/2026) — sm+ inchangé. */}
-        <div className="relative min-h-[340px] sm:min-h-[440px] lg:min-h-[480px] flex items-center group">
+        {/* Mobile : hero compact (260 px, retours client des 08/11 et 26/12/2026) pour que les premières
+            annonces à la une soient visibles sans défiler — sm+ inchangé. */}
+        <div className="relative min-h-[260px] sm:min-h-[440px] lg:min-h-[480px] flex items-center group">
           {/* Calque photo — couvre toute la hauteur réelle de la section (variable sur mobile
               selon la longueur du texte traduit), jamais la hauteur fixe d'avant qui rognait le
               contenu en overflow-hidden dès que le texte dépassait 400px sur un petit écran. */}
@@ -796,7 +738,7 @@ export default function HomePage() {
             <button
               onClick={() => handleCategoryClick(activeSlideCategory.id)}
               disabled={isLockedCategory(activeSlideCategory.id)}
-              className="absolute top-4 right-4 sm:top-6 sm:right-6 inline-flex items-center gap-2 bg-white/90 backdrop-blur-md rounded-full pl-1.5 pr-3.5 py-1.5 text-xs rtl:text-sm font-bold text-[#003B4A] hover:bg-white transition-colors z-20 disabled:cursor-default disabled:hover:bg-white/90"
+              className="absolute top-3 right-4 sm:top-6 sm:right-6 inline-flex items-center gap-2 bg-white/90 backdrop-blur-md rounded-full ps-1 pe-3 py-1 sm:ps-1.5 sm:pe-3.5 sm:py-1.5 text-xs rtl:text-sm font-bold text-[#003B4A] hover:bg-white transition-colors z-20 disabled:cursor-default disabled:hover:bg-white/90"
             >
               {(() => {
                 const Icon = getIcon(activeSlideCategory.iconName)
@@ -807,7 +749,7 @@ export default function HomePage() {
 
           {/* Contenu texte — posé sur le fondu, aligné à gauche ; ne fixe plus sa propre hauteur,
               c'est lui qui détermine celle de la section (au moins min-h-*, plus si besoin). */}
-          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-8 pb-12 sm:py-0 pointer-events-none">
+          <div className="relative z-10 w-full max-w-7xl mx-auto px-5 sm:px-6 lg:px-10 pt-13 pb-11 sm:py-0 pointer-events-none">
             {/* heroTextShadow : ombre portée héritée par tout le texte du hero — remplace l'ancien
                 voile sur la photo pour garder le blanc lisible sur une image claire. */}
             <motion.div
@@ -816,21 +758,21 @@ export default function HomePage() {
               animate="visible"
               variants={heroStagger}
             >
-              <motion.div variants={heroItem} className="inline-flex items-center gap-2 text-[#00BFA6] text-[11px] rtl:text-xs font-bold uppercase tracking-[0.22em] mb-3 sm:mb-5">
+              <motion.div variants={heroItem} className="inline-flex items-center gap-2 text-[#00BFA6] text-[10px] sm:text-[11px] rtl:text-xs font-bold uppercase tracking-[0.18em] sm:tracking-[0.22em] mb-1.5 sm:mb-5">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#00BFA6]" />
                 {t("heroEyebrow")}
               </motion.div>
               {lc(activeSlide?.title, activeSlide?.titleAr, activeSlide?.titleEn) ? (
-                <motion.h1 variants={heroItem} className="font-brand text-[1.6rem] sm:text-5xl lg:text-[3.4rem] leading-[1.15] sm:leading-[1.08] tracking-tight text-white">
+                <motion.h1 variants={heroItem} className="font-brand text-2xl sm:text-5xl lg:text-[3.4rem] leading-[1.15] sm:leading-[1.08] tracking-tight text-white">
                   {lc(activeSlide?.title, activeSlide?.titleAr, activeSlide?.titleEn)}
                 </motion.h1>
               ) : (
-                <motion.h1 variants={heroItem} className="font-brand text-[1.6rem] sm:text-5xl lg:text-[3.4rem] leading-[1.15] sm:leading-[1.08] tracking-tight text-white">
+                <motion.h1 variants={heroItem} className="font-brand text-2xl sm:text-5xl lg:text-[3.4rem] leading-[1.15] sm:leading-[1.08] tracking-tight text-white">
                   {t("heroTitle")}<br />
                   <span className="text-[#00BFA6]">{t("heroTitleAccent")}</span>
                 </motion.h1>
               )}
-              <motion.p variants={heroItem} className="mt-2.5 sm:mt-5 text-white text-sm sm:text-lg leading-relaxed max-w-lg line-clamp-2 sm:line-clamp-none">
+              <motion.p variants={heroItem} className="mt-1.5 sm:mt-5 text-white text-[13px] sm:text-lg leading-snug sm:leading-relaxed max-w-lg line-clamp-2 sm:line-clamp-none">
                 {lc(activeSlide?.subtitle, activeSlide?.subtitleAr, activeSlide?.subtitleEn) || t("heroSubtitle")}
               </motion.p>
 
@@ -838,14 +780,14 @@ export default function HomePage() {
                   un seul, les deux, ou aucun. Valeurs par défaut : « Voir les annonces » → /announces et
                   « Comment ça marche » → /faq. */}
               {(showHeroButton1 || showHeroButton2) && (
-                <motion.div variants={heroItem} className="mt-4 sm:mt-8 flex flex-wrap items-center gap-2 sm:gap-3">
+                <motion.div variants={heroItem} className="mt-3 sm:mt-8 flex flex-wrap items-center gap-2 sm:gap-3">
                   {showHeroButton1 && renderHeroLink(activeSlide?.link || "/announces",
-                    <Button className="bg-[#00BFA6] hover:bg-[#00A896] text-white rounded-full px-5 py-4 sm:px-7 sm:py-6 text-xs sm:text-sm font-extrabold shadow-lg shadow-black/10 hover:shadow-xl hover:shadow-[#00BFA6]/20 hover:-translate-y-0.5 transition-all">
+                    <Button className="bg-[#00BFA6] hover:bg-[#00A896] text-white rounded-full px-3.5 min-[390px]:px-5 py-4 sm:px-7 sm:py-6 text-xs sm:text-sm font-extrabold shadow-lg shadow-black/10 hover:shadow-xl hover:shadow-[#00BFA6]/20 hover:-translate-y-0.5 transition-all">
                       {heroButtonLabel} <ArrowRight className="h-4 w-4 ml-2 rtl:rotate-180" />
                     </Button>
                   )}
                   {showHeroButton2 && renderHeroLink(activeSlide?.button2Link || "/faq",
-                    <Button variant="outline" className="rounded-full px-5 py-4 sm:px-7 sm:py-6 text-xs sm:text-sm font-extrabold border-white/30 bg-white/10 backdrop-blur-sm text-white hover:bg-white/20 hover:-translate-y-0.5 transition-all">
+                    <Button variant="outline" className="rounded-full px-3.5 min-[390px]:px-5 py-4 sm:px-7 sm:py-6 text-xs sm:text-sm font-extrabold border-white/30 bg-white/10 backdrop-blur-sm text-white hover:bg-white/20 hover:-translate-y-0.5 transition-all">
                       {heroButton2Label}
                     </Button>
                   )}
@@ -892,9 +834,16 @@ export default function HomePage() {
         <div aria-hidden="true" className="hidden 2xl:block shrink-0 w-[clamp(11.5rem,12.5vw,18rem)]" />
         <div className="min-w-0 flex-1">
           {/* EXPLORER PAR TYPE DE BIEN — comptes réels, rangées compactes pour libérer de la hauteur */}
-          <div className="bg-gray-50 dark:bg-transparent pt-6 lg:pt-8 pb-8">
+          <div className="bg-gray-50 dark:bg-transparent pt-4 lg:pt-8 pb-3 lg:pb-8">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10">
-              <ExploreTypesRow title={t("exploreTypesTitle")}>
+              <AutoScrollRow
+                title={t("exploreTypesTitle")}
+                titleClassName="font-brand text-xl text-[#003B4A] dark:text-white"
+                headerClassName="mb-2.5 lg:mb-4"
+                prevLabel={t("exploreTypesPrev")}
+                nextLabel={t("exploreTypesNext")}
+                rowClassName="-mx-4 px-4 sm:-mx-6 sm:px-6 scroll-px-4 sm:scroll-px-6 lg:mx-0 lg:px-0 lg:grid-cols-5"
+              >
                 {orderedCategoryIds.map(catId => {
                   const catDef = REAL_ESTATE_CATEGORIES.find(c => c.id === catId)
                   if (!catDef) return null
@@ -906,14 +855,15 @@ export default function HomePage() {
                       <div
                         key={catId}
                         aria-disabled="true"
-                        className="flex items-center gap-3 bg-white dark:bg-white/5 border border-dashed border-gray-200 dark:border-white/10 rounded-xl px-3.5 py-3 cursor-not-allowed shrink-0 snap-start w-[46%] sm:w-[31%] lg:w-auto"
+                        className="flex items-center gap-3 bg-white dark:bg-white/5 border border-dashed border-gray-200 dark:border-white/10 rounded-xl px-3.5 py-3 cursor-not-allowed shrink-0 snap-start w-max lg:w-auto"
                       >
                         <span className="h-9 w-9 shrink-0 rounded-lg flex items-center justify-center opacity-60" style={{ backgroundColor: `${catColor.hex}1A` }}>
                           <Icon className="h-4.5 w-4.5" style={{ color: catColor.hex }} />
                         </span>
-                        <span className="min-w-0">
+                        {/* Mobile (retour client du 26/12/2026) : nom et « Bientôt disponible » en entier, sur la même ligne. */}
+                        <span className="flex min-w-0 items-center gap-2 lg:block">
                           <span className="block text-[13px] sm:text-sm font-bold leading-tight text-gray-500 dark:text-white/50 min-w-0 "><FitText>{tc(catId)}</FitText></span>
-                          <span className="mt-0.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{t("comingSoonBadge")}</span>
+                          <span className="lg:mt-0.5 inline-block shrink-0 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">{t("comingSoonBadge")}</span>
                         </span>
                       </div>
                     )
@@ -937,7 +887,7 @@ export default function HomePage() {
                     </Link>
                   )
                 })}
-              </ExploreTypesRow>
+              </AutoScrollRow>
             </div>
           </div>
 
