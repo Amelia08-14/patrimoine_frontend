@@ -7,6 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import axios from 'axios';
 import { useTranslations } from 'next-intl';
+import { AutoScrollRow } from '@/components/AutoScrollRow';
 import {
   Phone, Mail, MapPin, Send, CheckCircle2, AlertCircle, Loader2, MessageSquare,
   Briefcase, Scale, Wrench, Globe, Paperclip, MessageCircle,
@@ -180,9 +181,15 @@ function ContactPageContent() {
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
         {/* Sélection du motif */}
-        <div className="bg-white dark:bg-white/5 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 p-6 sm:p-8">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-white mb-4">{t('motifTitle')}</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="bg-white dark:bg-white/5 rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 p-5 sm:p-8">
+          {/* Même ligne défilante que « Explorer par type de bien » de l'accueil (retour client du 26/12/2026). */}
+          <AutoScrollRow
+            title={t('motifTitle')}
+            titleClassName="text-base sm:text-lg font-bold leading-snug text-gray-900 dark:text-white"
+            prevLabel={t('motifPrev')}
+            nextLabel={t('motifNext')}
+            rowClassName="-mx-5 px-5 sm:-mx-8 sm:px-8 scroll-px-5 sm:scroll-px-8 lg:mx-0 lg:px-0 lg:grid-cols-4"
+          >
             {MOTIFS.map((m) => {
               const Icon = m.icon;
               const isActive = motif === m.id;
@@ -191,16 +198,19 @@ function ContactPageContent() {
                   key={m.id}
                   type="button"
                   onClick={() => setMotif(m.id)}
-                  className={`flex flex-col items-center text-center gap-2 p-4 rounded-2xl border-2 transition-all ${
-                    isActive ? 'border-[#00BFA6] bg-[#00BFA6]/5' : 'border-gray-100 dark:border-white/10 hover:border-gray-200'
+                  aria-pressed={isActive}
+                  className={`flex shrink-0 snap-start items-center gap-3 rounded-xl border px-3.5 py-3 text-start transition-all lg:w-auto ${
+                    isActive ? 'border-[#00BFA6] bg-[#00BFA6]/5' : 'border-gray-100 dark:border-white/10 bg-white dark:bg-white/5 hover:border-[#00BFA6]/50'
                   }`}
                 >
-                  <Icon className={`h-6 w-6 ${isActive ? 'text-[#00BFA6]' : 'text-gray-400 dark:text-white/40'}`} />
-                  <span className={`text-sm font-bold ${isActive ? 'text-[#00BFA6]' : 'text-gray-700 dark:text-white/70'}`}>{m.label}</span>
+                  <span className={`h-9 w-9 shrink-0 rounded-lg flex items-center justify-center ${isActive ? 'bg-[#00BFA6]/15' : 'bg-gray-100 dark:bg-white/10'}`}>
+                    <Icon className={`h-4.5 w-4.5 ${isActive ? 'text-[#00BFA6]' : 'text-gray-500 dark:text-white/50'}`} />
+                  </span>
+                  <span className={`whitespace-nowrap lg:whitespace-normal text-[13px] sm:text-sm font-bold leading-tight ${isActive ? 'text-[#00BFA6]' : 'text-gray-700 dark:text-white/70'}`}>{m.label}</span>
                 </button>
               );
             })}
-          </div>
+          </AutoScrollRow>
           <p className="text-sm text-gray-500 dark:text-white/50 mt-4">{activeMotif.desc}</p>
 
           <div className="mt-5 pt-5 border-t border-gray-100 dark:border-white/10">

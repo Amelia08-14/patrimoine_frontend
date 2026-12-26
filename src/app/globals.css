@@ -257,3 +257,100 @@ body {
   background-color: #ffffff;
   color: #0f172a;
 }
+
+/* Fiche d'une annonce, mobile (retours client du 26/12/2026) : dans toutes les catégories, l'intitulé
+   à gauche et sa valeur (texte ou étiquettes) à droite sur la même ligne, au lieu d'être empilés.
+   `fiche-rows` met deux informations courtes côte à côte ; une information longue garde sa ligne.
+   Dès 768 px les classes Tailwind de chaque ligne reprennent la main (colonnes d'origine). */
+@media (max-width: 767px) {
+  .fiche-section:not(:first-child) {
+    border-width: 1px 0 0;
+    border-radius: 0;
+    padding-top: 0.625rem;
+  }
+  .fiche-section:first-child {
+    border-width: 0;
+  }
+  .fiche-section,
+  .fiche-section > * {
+    background-color: transparent;
+  }
+  .fiche-section h3 {
+    line-height: 1.25rem;
+  }
+  .fiche-section svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .fiche-rows {
+    display: flex;
+    flex-flow: row wrap;
+    column-gap: 1.25rem;
+  }
+  .fiche-rows > *,
+  .fiche-rows > .contents > * {
+    flex: 1 1 auto;
+    min-width: calc(50% - 0.625rem);
+    max-width: 100%;
+    margin-block: 0;
+  }
+  .fiche-row,
+  .fiche-line,
+  .fiche-rows > *,
+  .fiche-rows > .contents > * {
+    border-width: 0;
+    padding-block: 0.125rem;
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+  }
+
+  .fiche-row {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.625rem;
+  }
+  .fiche-row > :not(:last-child) {
+    flex: 0 0 auto;
+    max-width: 9.5rem;
+    font-size: 0.75rem;
+    line-height: 1.25rem;
+  }
+  .fiche-row > :last-child:not(:first-child) {
+    min-width: 0;
+    text-align: end;
+    justify-content: flex-end;
+    overflow-wrap: anywhere;
+  }
+  .fiche-line > :first-child,
+  .fiche-rows > .justify-between > :first-child {
+    font-size: 0.75rem;
+  }
+  .fiche-line > :last-child {
+    text-align: end;
+  }
+
+  /* Petites étiquettes : compactes, sur autant de colonnes que la ligne en accepte. */
+  .fiche-row > div,
+  .fiche-row > dd {
+    gap: 0.1875rem 0.25rem;
+    padding-block: 0.0625rem;
+  }
+  .fiche-row > div > span,
+  .fiche-row > dd > span,
+  .fiche-row > div > div > span,
+  .fiche-row > .leading-none {
+    padding: 0.125rem 0.4375rem;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 0.875rem;
+  }
+
+  /* Intitulé sans valeur renseignée : la ligne disparaît. */
+  .fiche-row:has(> :only-child),
+  .fiche-row:has(> :last-child:empty) {
+    display: none;
+  }
+}
